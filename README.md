@@ -1,0 +1,61 @@
+# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups
+
+[![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/banakaba619-pecut/pasar-malam-grand-prix/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/banakaba619-pecut/pasar-malam-grand-prix/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+
+A pseudo-3D kart racer through an Indonesian night market: 12 karts on
+the grid, 3 laps, 9 power-ups, and 3 circuits (Pasar Malam, Dermaga
+Fajar, Kebun Teh) unlocked by podium finishes. Built for
+[Make the best kart racer game](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
+on make.fun.
+
+## The signature mechanic: JADWAL PASAR
+
+The shortcut gate runs on a published schedule, forecast on the HUD
+from the first second — never random:
+
+- **Lap 1** — gate closed (hit it and you slow down)
+- **Lap 2** — shortcut open in the right lane: cut the market alley
+- **Lap 3** — lantern boost gate in the right lane
+
+The forecast panel always shows what is next and the exact countdown
+to the gate, so you plan your racing line a lap ahead.
+
+## The 9 power-ups
+
+Position-weighted, so the back of the field gets the comeback tools:
+🌶 Sambal Boost · ☂ Payung Shield · 🍌 Pisang Slip · ◆ Ketupat Magnet ·
+🧋 Es Teh Slow Field · ✦ Petasan Stun · 🪁 Layangan Draft ·
+◐ Batik Ghost · ◎ Gong Comeback (positions 9–12 only).
+
+Plus drift-to-boost (hold Shift while steering, release for fire),
+boost pads, rubber-banding AI with its own items, a live
+LAP/POS counter, a 12-kart progress strip with the gate marked, and a
+saved racing licence: podium stamps, best laps, wins and circuit
+unlocks persist in localStorage.
+
+## Controls
+
+- **A/D or ←/→** steer (mouse also steers) · auto-gas, **S/↓** brake
+- **Shift** drift → release for boost · **E / Enter / click** use item
+- **1–3** pick circuit on the title · **P** pause · **M** mute · **R** restart
+
+## Run it
+
+```sh
+node serve.ts
+# then open http://localhost:8080
+```
+
+Or open `game/index.html` directly in desktop Chrome. Static files
+only, no build step, no network requests, no libraries — every sprite
+is drawn in code and every sound is procedural WebAudio.
+
+## Source layout
+
+One job per file under `game/src/`: `config.js` (circuits, karts,
+items), `track.js` (road building + gate schedule), `karts.js` (AI +
+kart art), `items.js` (the 9 power-ups), `render.js` (sky, road,
+sprites), `hud.js` (counter, forecast, licence, podium), `audio.js`,
+`save.js`, and a lean `main.js` race loop.
