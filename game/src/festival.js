@@ -209,3 +209,16 @@ export function drawBoostFeel(ctx, G) {
   }
   ctx.restore();
 }
+
+// Cinematic grade: warm lantern glow at frame centre, gentle dark
+// vignette at the edges — hero and parade pop, HUD panels stay crisp
+// because they draw after this.
+export function drawGrade(ctx, G) {
+  ctx.save();
+  const glow = ctx.createRadialGradient(W / 2, H * 0.58, H * 0.08, W / 2, H * 0.58, H * 0.72);
+  glow.addColorStop(0, 'rgba(255,190,90,0.13)');
+  glow.addColorStop(0.55, 'rgba(255,150,70,0.04)');
+  glow.addColorStop(1, 'rgba(20,8,44,0.30)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}

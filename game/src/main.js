@@ -1,5 +1,5 @@
 // Pasar Malam Grand Prix — 12 karts, 3 laps, 9 power-ups, 6 circuits,
-// 18 feats, 3-race championship, pit-pasar, rival duel, bengkel
+// 19 feats, 3-race championship, pit-pasar, barongsai parade, rival duel, bengkel
 // upgrades, time-trial medals and a daily festival mission.
 // Race loop, player physics (drift→boost), collisions, the scheduled
 // JADWAL PASAR gate, laps/positions and the finish. Preview first,
@@ -50,7 +50,7 @@ function setupRace(trackIdx) {
   G.player = player; G.ais = ais;
   G.held = null; G.hazards = []; G.raceTime = 0; G.lapStart = 0;
   G.bestLap = null; G.newStamp = null; G.unlockedNow = null; G.lastGateLap = 0;
-  G.lastPitLap = 0; G.pitTimer = 0; G.rivalBeaten = false; G.spunOnce = false;
+  G.lastPitLap = 0; G.pitTimer = 0; G.rivalBeaten = false; G.spunOnce = false; G.lastParadeLap = 0;
   G.lanterns = 0; G.missionCount = 0; G.coinsEarned = 0; G.mission = dailyMission();
   // Falling festival lanterns on the road: 8 per lap, collect for coins.
   G.pickups = [];
@@ -183,6 +183,7 @@ function updatePlayer(dt) {
   p.z += p.speed * dt;
   checkGate(prevZ, p.z);
   checkPit(prevZ, p.z);
+  checkParade(prevZ, p.z);
   G.pitTimer = Math.max(0, G.pitTimer - dt);
   if (p.z >= len) {
     p.z -= len;
@@ -231,6 +232,20 @@ function checkPit(prevZ, newZ) {
   G.pitTimer = 2.2;
   G.banner(`🛠 PIT PASAR! ITEM → ${G.held.icon} ${G.held.label} + BOOST`, '#00bbf9');
   sfx.pickup(); feat('pit');
+}
+
+// Parade barongsai (left verge, just before the gate, every lap):
+// sweep past close on the left and the drumbeat boosts you — the
+// left-line answer to the right-lane shortcut/dragon gate.
+function checkParade(prevZ, newZ) {
+  const p = G.player, paradeZ = G.track.paradeZ;
+  if (prevZ >= paradeZ || newZ < paradeZ || G.lastParadeLap === p.lap) return;
+  G.lastParadeLap = p.lap;
+  if (p.x >= -0.25) return; // stayed right: no drumbeat
+  p.boost = Math.max(p.boost, 1.9);
+  G.save.coins = (G.save.coins || 0) + 6; G.coinsEarned += 6; storeSave(G.save);
+  G.banner('🦁 BARONGSAI BOOST! +6🪙 — TABUHAN MENDORONGMU!', '#ef476f');
+  sfx.gate(); feat('parade');
 }
 
 function missionTick(id) {
@@ -304,7 +319,7 @@ function checkPickupsAndHits(dt) {
 
 function feat(id) {
   const label = awardFeat(G.save, id);
-  if (label) setTimeout(() => G.banner(`🏅 FEAT: ${label} (${G.save.feats.length}/18)`, '#ffd166'), 900);
+  if (label) setTimeout(() => G.banner(`🏅 FEAT: ${label} (${G.save.feats.length}/19)`, '#ffd166'), 900);
 }
 
 function finishRace() {
@@ -412,7 +427,7 @@ function stageShot(name) {
   }
   if (name === 'cover') {
     // Lap 2, P4, shortcut gate ahead on the right, sambal in the tray.
-    p.lap = 2; p.z = G.track.gateZ - 7200; p.x = 0.18;
+    p.lap = 2; p.z = G.track.paradeZ - 1500; p.x = 0.18;
     p.dist = len + p.z; p.speed = MAX_SPEED * 0.88; p.steerVis = 0.35; p.boost = 2;
     G.raceTime = 18.6 * (p.dist + 6500) / len; G.state = 'race'; G.time = 12.3;
     G.held = { id: 'sambal', icon: '🌶', label: 'SAMBAL BOOST', hint: 'fire boost 2.5s' };

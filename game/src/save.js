@@ -4,7 +4,7 @@
 const KEY = 'pasar-malam-grand-prix-v1';
 const blank = () => ({ stamps: [], bestLap: {}, wins: 0, podiums: 0, races: 0, unlocked: 1, feats: [], coins: 120, upgrades: {}, missionDone: '' });
 
-// 18 licence feats — earned in play, shown on the licence chip.
+// 19 licence feats — earned in play, shown on the licence chip.
 export const FEATS = [
   ['drift', '💨 Drift Boost'], ['shortcut', '★ Market Alley'], ['lantern', '🐉 Dragon Boost'],
   ['item', '🎁 Item Hunter'], ['overtake', '⬆ Overtaker'], ['top3', '🎉 Podium'],
@@ -12,6 +12,7 @@ export const FEATS = [
   ['final', '🏁 Final Lap'], ['comeback', '◎ Gong Comeback'], ['clean', '✨ Clean Race'],
   ['pit', '🛠 Pit Pasar'], ['duel', '🎯 Rival Duel Won'], ['cup', '🏆 Championship'],
   ['medal', '🥇 Time-Trial Medal'], ['garage', '🔧 Bengkel Upgrade'], ['lanterns', '🏮 Lantern Collector'],
+  ['parade', '🦁 Barongsai Boost'],
 ];
 export function awardFeat(save, id) {
   if (!save.feats) save.feats = [];

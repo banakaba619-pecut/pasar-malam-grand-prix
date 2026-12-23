@@ -69,7 +69,7 @@ export function drawHUD(ctx, G) {
   const best = G.save.bestLap[G.trackDef.id];
   const medal = medalFor(G.trackDef.id, best);
   text(ctx, `best lap ${fmtTime(best)} ${medal ? medal.icon + ' ' + medal.label : '· ' + medalTarget(G.trackDef.id)}`, W - 232, H - 50, 15, '#bfe8ff', 'left', 600);
-  text(ctx, `${G.save.unlocked}/6 sirkuit · ${(G.save.feats || []).length}/18 feats · upg ${upgradeLevel(G.save,'engine')}/${upgradeLevel(G.save,'tires')}/${upgradeLevel(G.save,'item')}`, W - 232, H - 28, 13, '#bfe8ff', 'left', 600);
+  text(ctx, `${G.save.unlocked}/6 sirkuit · ${(G.save.feats || []).length}/19 feats · upg ${upgradeLevel(G.save,'engine')}/${upgradeLevel(G.save,'tires')}/${upgradeLevel(G.save,'item')}`, W - 232, H - 28, 13, '#bfe8ff', 'left', 600);
   if (G.cup) text(ctx, `🏆 CUP ${G.cup.race}/3 · PTS ${G.cup.points.YOU || 0}`, W - 28, H - 100, 13, '#f15bb5', 'right', 900);
 
   drawStandings(ctx, G);
@@ -142,6 +142,8 @@ function drawMinimap(ctx, G) {
   text(ctx, '★', cx + Math.cos(gateA) * rx, cy + 8 + Math.sin(gateA) * ry, 15, '#ffd166', 'center', 900);
   const pitA = (G.track.pitZ / G.track.length) * Math.PI * 2 - Math.PI / 2;
   text(ctx, '🛠', cx + Math.cos(pitA) * rx, cy + 8 + Math.sin(pitA) * ry, 12, '#00bbf9', 'center', 900);
+  const parA = (G.track.paradeZ / G.track.length) * Math.PI * 2 - Math.PI / 2;
+  text(ctx, '🦁', cx + Math.cos(parA) * rx, cy + 8 + Math.sin(parA) * ry, 12, '#ef476f', 'center', 900);
   for (const r of [...G.ais, G.player]) {
     const a = (((r.dist % G.track.length) / G.track.length) * Math.PI * 2) - Math.PI / 2;
     ctx.fillStyle = r.color.color;
@@ -184,7 +186,7 @@ export function drawTitle(ctx, G) {
   // Title over the live grid scene.
   ctx.fillStyle = 'rgba(10,6,32,0.42)'; ctx.fillRect(0, 0, W, H);
   text(ctx, 'PASAR MALAM GRAND PRIX', W / 2, 52, 52, '#ffd166', 'center', 900);
-  text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 6 Circuits · 18 Feats · Championship · Bengkel', W / 2, 92, 20, '#bfe8ff', 'center');
+  text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 6 Circuits · 19 Feats · Championship · Bengkel', W / 2, 92, 20, '#bfe8ff', 'center');
   text(ctx, `◆ JADWAL PASAR: shortcut LAP 2 · 🐉 dragon LAP 3 · 🛠 pit · 🏮 lampion=koin · 🎯 ${G.mission ? G.mission.label + ' ' + G.mission.goal + '×' : ''}`,
     W / 2, 120, 16, '#06d6a0', 'center');
 
@@ -215,7 +217,7 @@ export function drawTitle(ctx, G) {
 
   panel(ctx, 92, 404, W - 184, 78);
   text(ctx, '🏅 LICENCE', 112, 422, 14, '#ffd166');
-  text(ctx, `stamps ${G.save.stamps.length} · wins ${G.save.wins} · races ${G.save.races} · circuits ${G.save.unlocked}/6 · 🏅 feats ${(G.save.feats || []).length}/18 · 🪙 ${G.save.coins || 0} koin · 🔧 bengkel Lv${upgradeLevel(G.save,'engine')}/${upgradeLevel(G.save,'tires')}/${upgradeLevel(G.save,'item')}`,
+  text(ctx, `stamps ${G.save.stamps.length} · wins ${G.save.wins} · races ${G.save.races} · circuits ${G.save.unlocked}/6 · 🏅 feats ${(G.save.feats || []).length}/19 · 🪙 ${G.save.coins || 0} koin · 🔧 bengkel Lv${upgradeLevel(G.save,'engine')}/${upgradeLevel(G.save,'tires')}/${upgradeLevel(G.save,'item')}`,
     112, 444, 16, '#ffffff', 'left', 600);
   G.save.stamps.slice(-6).forEach((s, i) => {
     const x = 112 + i * 126;

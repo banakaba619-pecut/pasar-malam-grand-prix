@@ -5,7 +5,8 @@ import { W, H, SEG_LEN, ROAD_W, CAM_H, CAM_DEPTH, DRAW_DIST, clamp } from './con
 import { drawKart } from './karts.js';
 import { gateState } from './track.js';
 import { ghostGap } from './events.js';
-import { drawDuskLayers, drawDragonGate, drawBoostFeel } from './festival.js';
+import { drawDuskLayers, drawDragonGate, drawBoostFeel, drawGrade } from './festival.js';
+import { drawParade } from './parade.js';
 
 const SPRITE_W = { tent: 1450, stall: 1150, lantern: 340, boat: 1650, palm: 850, tea: 1150, crowd: 1300, vendor: 1050 };
 
@@ -252,6 +253,7 @@ export function renderRace(ctx, G) {
 
   if (G.state === 'title' || G.state === 'results') return;
   drawGhostKart(ctx, G);
+  drawParade(ctx, G);
   // Player kart, big in the foreground.
   const speedRatio = clamp(p.speed / (SEG_LEN * 62), 0, 1.4);
   const bounce = Math.sin(G.time * 22) * 2.2 * speedRatio;
@@ -262,6 +264,7 @@ export function renderRace(ctx, G) {
     ghost: p.ghost, shield: p.shield, spinA: p.spin > 0 ? G.time : 0,
   });
   if (p.draft > 0) drawKite(ctx, G);
+  drawGrade(ctx, G);
   drawBoostFeel(ctx, G);
 }
 

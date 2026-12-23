@@ -4,7 +4,7 @@
 // lap 1 closed, lap 2 shortcut open, lap 3 dragon boost — and the
 // forecast is shown from the start so the player plans the racing line.
 
-import { SEG_LEN, RUMBLE, GATE_AT, PIT_AT } from './config.js';
+import { SEG_LEN, RUMBLE, GATE_AT, PIT_AT, PARADE_AT } from './config.js';
 
 function lastY(segs) { return segs.length ? segs[segs.length - 1].p2.world.y : 0; }
 
@@ -42,6 +42,7 @@ export function buildTrack(track, rand) {
   const total = segs.length;
   const gateIndex = Math.floor(total * GATE_AT);
   const pitIndex = Math.floor(total * PIT_AT);
+  const paradeIndex = Math.floor(total * PARADE_AT);
 
   for (let n = 0; n < total; n++) {
     const seg = segs[n];
@@ -65,7 +66,7 @@ export function buildTrack(track, rand) {
   segs[pitIndex].isPit = true;
 
   return { segments: segs, length: total * SEG_LEN, gateIndex, gateZ: gateIndex * SEG_LEN,
-    pitIndex, pitZ: pitIndex * SEG_LEN };
+    pitIndex, pitZ: pitIndex * SEG_LEN, paradeIndex, paradeZ: paradeIndex * SEG_LEN };
 }
 
 export function findSegment(track, z) {
@@ -81,7 +82,7 @@ export function gateState(lap) {
 }
 
 export function forecastText(lap) {
-  if (lap <= 1) return 'NEXT: SHORTCUT LAP 2 → 🐉 DRAGON LAP 3 · 🛠 PIT LEFT 30%';
-  if (lap === 2) return 'NOW: SHORTCUT OPEN (RIGHT) → 🐉 DRAGON LAP 3 · 🛠 PIT LEFT';
-  return 'NOW: 🐉 DRAGON BOOST (RIGHT) → FINISH · 🛠 PIT LEFT 30%';
+  if (lap <= 1) return 'NEXT: SHORTCUT LAP 2 → 🐉 DRAGON LAP 3 · 🦁 BARONGSAI KIRI';
+  if (lap === 2) return 'NOW: SHORTCUT OPEN (RIGHT) · 🦁 BARONGSAI BOOST (LEFT)';
+  return 'NOW: 🐉 DRAGON BOOST (RIGHT) · 🦁 BARONGSAI BOOST (LEFT)';
 }

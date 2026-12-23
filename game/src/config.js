@@ -14,6 +14,7 @@ export const RACERS = 12;
 export const MAX_SPEED = SEG_LEN * 62;      // units per second
 export const GATE_AT = 0.62;                // shortcut gate, fraction of a lap
 export const PIT_AT = 0.30;                 // pit-pasar lane, fraction of a lap
+export const PARADE_AT = 0.595;             // barongsai parade, left verge before the gate
 
 export const KARTS = [
   { name: 'YOU · DAMAR', color: '#ffcf3f', trim: '#e4572e', helmet: '#29335c' },

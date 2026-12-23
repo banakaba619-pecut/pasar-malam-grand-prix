@@ -1,4 +1,4 @@
-# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups, 6 Circuits, 18 Feats, Championship, Bengkel
+# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups, 6 Circuits, 19 Feats, Championship, Bengkel
 
 [![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/banakaba619-pecut/pasar-malam-grand-prix/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
@@ -34,7 +34,7 @@ Plus drift-to-boost (hold Shift while steering, release for fire),
 boost pads, rubber-banding AI with its own items, a live
 LAP/POS counter, a 12-kart progress strip with the gate marked, and a
 saved racing licence: podium stamps, best laps, wins, circuit
-unlocks and 18 licence feats persist in localStorage. Coins from
+unlocks and 19 licence feats persist in localStorage. Coins from
 finishes, falling-lantern pickups and a daily festival mission feed
 the bengkel: 3 upgrade lines × 3 levels (engine top speed, tires
 steer/drift, item-bag boost) with price and effect shown before you
@@ -45,7 +45,10 @@ boosted, and every race names a rival you duel for position. Live standings
 with exact gaps, a minimap with every kart, a best-lap ghost kart,
 festival events per lap (fireworks lap 2, the waking dragon gate + kite crosswind lap 3), painterly dusk layers over three mountain depths and
 live race commentary keep the whole story readable in one frame.
-Rival karts carry readable number plates and name tags, and item effects
+Just before the gate, every lap, a barongsai lion-dance troupe
+performs on the left verge — sweep past close on the left and the
+drumbeat boosts you (+6 coins), the left-line answer to the
+right-lane shortcut. Rival karts carry readable number plates and name tags, and item effects
 read at screenshot scale: payung shield domes with ribs, petasan stun
 stars orbiting a spinning rival, and sambal boost flames.
 
