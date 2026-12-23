@@ -6,7 +6,7 @@ import { drawKart } from './karts.js';
 import { gateState } from './track.js';
 import { ghostGap } from './events.js';
 
-const SPRITE_W = { tent: 1450, stall: 1150, lantern: 340, boat: 1650, palm: 850, tea: 1150 };
+const SPRITE_W = { tent: 1450, stall: 1150, lantern: 340, boat: 1650, palm: 850, tea: 1150, crowd: 1300, vendor: 1050 };
 
 export function drawSky(ctx, G) {
   const t = G.trackDef;
@@ -27,7 +27,9 @@ export function drawSky(ctx, G) {
   if (t.id === 'pasar') { ctx.fillStyle = t.sky[0]; ctx.beginPath(); ctx.arc(mx + 14, my - 8, 26, 0, Math.PI * 2); ctx.fill(); }
   // ferris wheel silhouette with lit cabins, parallax against the sky
   drawFerris(ctx, W * 0.16 - G.skyShift * 0.7, H * 0.47, 118, G.time);
-  if (G.player && G.player.lap >= 2 && t.id === 'pasar') drawFireworks(ctx, G);
+  drawKites(ctx, G);
+  if (G.player && G.player.lap >= 2 && ['pasar', 'lentera', 'bara'].includes(t.id)) drawFireworks(ctx, G);
+  if (G.player && G.player.lap === 2) drawConfetti(ctx, G);
   // hills
   ctx.fillStyle = t.hill;
   ctx.beginPath(); ctx.moveTo(0, H * 0.52);
@@ -59,6 +61,35 @@ function drawFerris(ctx, cx, baseY, r, time) {
   ctx.fillStyle = '#ffd166';
   ctx.beginPath(); ctx.arc(cx, baseY - r, 7, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+}
+
+// Kites over the market, drifting with parallax.
+function drawKites(ctx, G) {
+  const cols = ['#00bbf9', '#f15bb5', '#ffd166', '#06d6a0', '#ff8c42'];
+  for (let i = 0; i < 5; i++) {
+    const kx = ((i * 211 + G.time * (14 + i * 4) - G.skyShift * 0.5) % (W + 120)) - 60;
+    const ky = 62 + (i % 3) * 44 + Math.sin(G.time * 1.7 + i * 2) * 10;
+    ctx.fillStyle = cols[i];
+    ctx.beginPath();
+    ctx.moveTo(kx, ky - 16); ctx.lineTo(kx + 13, ky); ctx.lineTo(kx, ky + 19); ctx.lineTo(kx - 13, ky);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(kx, ky + 19);
+    ctx.quadraticCurveTo(kx - 8, ky + 40, kx + Math.sin(G.time * 3 + i) * 9, ky + 58); ctx.stroke();
+  }
+}
+
+// Festival confetti rain on lap 2.
+function drawConfetti(ctx, G) {
+  const cols = ['#ffd166', '#ef476f', '#06d6a0', '#00bbf9', '#f15bb5'];
+  for (let i = 0; i < 46; i++) {
+    const x = (i * 173.3 + Math.sin(G.time * 2 + i) * 18) % W;
+    const y = ((i * 97.7 + G.time * 130) % (H * 0.72));
+    ctx.save(); ctx.translate(x, y); ctx.rotate(G.time * 3 + i);
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.fillRect(-4, -2, 8, 4);
+    ctx.restore();
+  }
 }
 
 function project(p, camX, camY, camZ) {
@@ -320,7 +351,7 @@ function drawSprite(ctx, G, seg, spr, scale) {
     }
     return;
   }
-  if (spr.kind === 'gantry' || spr.kind === 'gate') {
+  if (spr.kind === 'gantry' || spr.kind === 'gate' || spr.kind === 'pit') {
     if (roadHalf < 20) return;
     drawArch(ctx, G, seg, spr, baseX, baseY, roadHalf);
     return;
@@ -384,6 +415,57 @@ function drawSprite(ctx, G, seg, spr, scale) {
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#ffd166';
     ctx.beginPath(); ctx.arc(0, -w * 0.98, w * 0.05, 0, Math.PI * 2); ctx.fill();
+  } else if (spr.kind === 'crowd') {
+    // Animated spectators: bobbing bodies, waving arms, flags.
+    const cols = ['#ef476f', '#ffd166', '#06d6a0', '#00bbf9', '#f15bb5', '#ff8c42', '#ffffff'];
+    for (let row = 0; row < 2; row++) {
+      for (let i = 0; i < 7; i++) {
+        const px = -w * 0.45 + i * w * 0.15 + row * w * 0.06;
+        const bob = Math.abs(Math.sin(G.time * 6 + seed + i * 1.3 + row)) * w * 0.05;
+        const py = -row * w * 0.16 - bob;
+        ctx.fillStyle = cols[(seed + i + row * 3) % cols.length];
+        ctx.beginPath(); ctx.roundRect(px - w * 0.045, py - w * 0.3, w * 0.09, w * 0.3, w * 0.03); ctx.fill();
+        ctx.fillStyle = '#f2c49b';
+        ctx.beginPath(); ctx.arc(px, py - w * 0.37, w * 0.05, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = cols[(seed + i + 2) % cols.length]; ctx.lineWidth = Math.max(1.5, w * 0.022);
+        const wave = Math.sin(G.time * 8 + i * 2 + seed) * w * 0.05;
+        ctx.beginPath(); ctx.moveTo(px, py - w * 0.26); ctx.lineTo(px + w * 0.09, py - w * 0.44 + wave); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.42, -w * 0.72); ctx.lineTo(w * 0.62, -w * 0.64); ctx.lineTo(w * 0.42, -w * 0.55);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#3a2b20'; ctx.lineWidth = Math.max(1.5, w * 0.02);
+    ctx.beginPath(); ctx.moveTo(w * 0.42, -w * 0.72); ctx.lineTo(w * 0.42, 0); ctx.stroke();
+  } else if (spr.kind === 'vendor') {
+    // Pedagang cart: wheels, umbrella, steaming pots.
+    ctx.fillStyle = '#8a5a33'; ctx.fillRect(-w * 0.4, -w * 0.42, w * 0.8, w * 0.34);
+    ctx.fillStyle = '#ffe9b0'; ctx.fillRect(-w * 0.34, -w * 0.38, w * 0.68, w * 0.16);
+    for (const wx of [-0.26, 0.26]) {
+      ctx.fillStyle = '#241a3d';
+      ctx.beginPath(); ctx.arc(w * wx, -w * 0.02, w * 0.09, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(w * wx, -w * 0.02, w * 0.035, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = '#3a2b20'; ctx.lineWidth = Math.max(2, w * 0.03);
+    ctx.beginPath(); ctx.moveTo(0, -w * 0.42); ctx.lineTo(0, -w * 0.86); ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 ? '#06d6a0' : '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.55 + (i * w * 1.1) / 6, -w * 0.72);
+      ctx.lineTo(0, -w * 0.98);
+      ctx.lineTo(-w * 0.55 + ((i + 1) * w * 1.1) / 6, -w * 0.72);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.font = `${w * 0.22}px system-ui`; ctx.textAlign = 'center';
+    ctx.fillText(['🍜', '🍢', '🧋'][seed % 3], 0, -w * 0.16);
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = Math.max(1.2, w * 0.018);
+    for (let i = 0; i < 2; i++) {
+      const sx = -w * 0.14 + i * w * 0.28;
+      ctx.beginPath(); ctx.moveTo(sx, -w * 0.46);
+      ctx.quadraticCurveTo(sx + Math.sin(G.time * 4 + i) * w * 0.04, -w * 0.58, sx, -w * 0.68); ctx.stroke();
+    }
   } else if (spr.kind === 'tea') {
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = ['#3e7d4e', '#57a75a', '#6fbf73'][i];
@@ -397,28 +479,30 @@ function drawSprite(ctx, G, seg, spr, scale) {
 
 function drawArch(ctx, G, seg, spr, cx, baseY, roadHalf) {
   const isGate = spr.kind === 'gate';
+  const isPit = spr.kind === 'pit';
   const gate = gateState(G.player.lap);
   const open = !isGate || gate.mode !== 'closed';
-  const archW = isGate ? roadHalf * 0.62 : roadHalf * 2.3;
-  const archCx = isGate ? seg.p1.screen.x + roadHalf * 0.72 : cx;
-  const topY = baseY - roadHalf * (isGate ? 0.95 : 1.25);
+  const archW = (isGate || isPit) ? roadHalf * 0.62 : roadHalf * 2.3;
+  const archCx = isGate ? seg.p1.screen.x + roadHalf * 0.72
+    : isPit ? seg.p1.screen.x - roadHalf * 0.72 : cx;
+  const topY = baseY - roadHalf * ((isGate || isPit) ? 0.95 : 1.25);
   ctx.save();
-  ctx.fillStyle = isGate ? (open ? '#06d6a0' : '#8d2f39') : '#29335c';
+  ctx.fillStyle = isPit ? '#00bbf9' : isGate ? (open ? '#06d6a0' : '#8d2f39') : '#29335c';
   ctx.fillRect(archCx - archW / 2, topY, Math.max(3, roadHalf * 0.07), baseY - topY);
   ctx.fillRect(archCx + archW / 2 - Math.max(3, roadHalf * 0.07), topY, Math.max(3, roadHalf * 0.07), baseY - topY);
-  ctx.fillStyle = isGate ? (open ? '#0a7d5c' : '#6e2230') : '#1b1040';
+  ctx.fillStyle = isPit ? '#0a5d7d' : isGate ? (open ? '#0a7d5c' : '#6e2230') : '#1b1040';
   ctx.beginPath(); ctx.roundRect(archCx - archW / 2 - 4, topY - roadHalf * 0.3, archW + 8, roadHalf * 0.34, 6); ctx.fill();
   ctx.fillStyle = '#ffd166';
   ctx.font = `900 ${Math.max(9, roadHalf * 0.19)}px system-ui, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const label = isGate ? `★ ${gate.label}` : `★ ${G.trackDef.name} ★`;
+  const label = isPit ? '🛠 PIT PASAR' : isGate ? `★ ${gate.label}` : `★ ${G.trackDef.name} ★`;
   ctx.fillText(label, archCx, topY - roadHalf * 0.13);
   if (isGate && !open) {
     ctx.fillStyle = 'rgba(228,87,46,0.85)';
     for (let i = 0; i < 4; i++)
       ctx.fillRect(archCx - archW / 2, baseY - (i + 1) * roadHalf * 0.16, archW, roadHalf * 0.07);
   }
-  if (isGate && open) {
+  if ((isGate && open) || isPit) {
     ctx.fillStyle = 'rgba(255,209,102,0.9)';
     for (let i = 0; i < 5; i++) {
       const lx = archCx - archW / 2 + ((i + 0.5) * archW) / 5;

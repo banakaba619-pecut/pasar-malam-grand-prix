@@ -4,7 +4,7 @@
 // lap 1 closed, lap 2 shortcut open, lap 3 lantern boost — and the
 // forecast is shown from the start so the player plans the racing line.
 
-import { SEG_LEN, RUMBLE, GATE_AT } from './config.js';
+import { SEG_LEN, RUMBLE, GATE_AT, PIT_AT } from './config.js';
 
 function lastY(segs) { return segs.length ? segs[segs.length - 1].p2.world.y : 0; }
 
@@ -41,6 +41,7 @@ export function buildTrack(track, rand) {
   addRoad(segs, 8, 8, 8, 0, -drop / SEG_LEN);
   const total = segs.length;
   const gateIndex = Math.floor(total * GATE_AT);
+  const pitIndex = Math.floor(total * PIT_AT);
 
   for (let n = 0; n < total; n++) {
     const seg = segs[n];
@@ -59,8 +60,12 @@ export function buildTrack(track, rand) {
   segs[2].sprites.push({ kind: 'gantry', offset: 0, s: 1 });
   segs[gateIndex].sprites.push({ kind: 'gate', offset: 0.72, s: 1 });
   segs[gateIndex].isGate = true;
+  // Pit Pasar: left-lane service arch — swap your item, leave boosted.
+  segs[pitIndex].sprites.push({ kind: 'pit', offset: -0.72, s: 1 });
+  segs[pitIndex].isPit = true;
 
-  return { segments: segs, length: total * SEG_LEN, gateIndex, gateZ: gateIndex * SEG_LEN };
+  return { segments: segs, length: total * SEG_LEN, gateIndex, gateZ: gateIndex * SEG_LEN,
+    pitIndex, pitZ: pitIndex * SEG_LEN };
 }
 
 export function findSegment(track, z) {
@@ -76,7 +81,7 @@ export function gateState(lap) {
 }
 
 export function forecastText(lap) {
-  if (lap <= 1) return 'NEXT: SHORTCUT GATE OPENS LAP 2 → LANTERN BOOST LAP 3';
-  if (lap === 2) return 'NOW: SHORTCUT OPEN (RIGHT LANE) → LANTERN BOOST LAP 3';
-  return 'NOW: LANTERN BOOST GATE (RIGHT LANE) → FINISH STRONG';
+  if (lap <= 1) return 'NEXT: SHORTCUT LAP 2 → LANTERN LAP 3 · 🛠 PIT LEFT 30%';
+  if (lap === 2) return 'NOW: SHORTCUT OPEN (RIGHT) → LANTERN LAP 3 · 🛠 PIT LEFT';
+  return 'NOW: LANTERN BOOST (RIGHT) → FINISH · 🛠 PIT LEFT 30%';
 }

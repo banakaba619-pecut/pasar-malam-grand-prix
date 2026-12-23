@@ -1,12 +1,13 @@
-# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups, 3 Circuits, 12 Feats
+# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups, 6 Circuits, 15 Feats, 3-Race Championship
 
 [![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/banakaba619-pecut/pasar-malam-grand-prix/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/banakaba619-pecut/pasar-malam-grand-prix/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
 A pseudo-3D kart racer through an Indonesian night market: 12 karts on
-the grid, 3 laps, 9 power-ups, and 3 circuits (Pasar Malam, Dermaga
-Fajar, Kebun Teh) unlocked by podium finishes. Built for
+the grid, 3 laps, 9 power-ups, and 6 circuits (Pasar Malam, Dermaga
+Fajar, Kebun Teh, Gunung Bara, Sawah Emas, Kota Lentera) unlocked by
+podium finishes, plus a 3-race championship with points standings. Built for
 [Make the best kart racer game](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
 on make.fun.
 
@@ -33,7 +34,9 @@ Plus drift-to-boost (hold Shift while steering, release for fire),
 boost pads, rubber-banding AI with its own items, a live
 LAP/POS counter, a 12-kart progress strip with the gate marked, and a
 saved racing licence: podium stamps, best laps, wins, circuit
-unlocks and 12 licence feats persist in localStorage. Live standings
+unlocks and 15 licence feats persist in localStorage. A pit-pasar
+lane (left, 30% into every lap) swaps your item and sends you out
+boosted, and every race names a rival you duel for position. Live standings
 with exact gaps, a minimap with every kart, a best-lap ghost kart,
 festival events per lap (fireworks lap 2, kite crosswind lap 3) and
 live race commentary keep the whole story readable in one frame.
@@ -42,7 +45,7 @@ live race commentary keep the whole story readable in one frame.
 
 - **A/D or ←/→** steer (mouse also steers) · auto-gas, **S/↓** brake
 - **Shift** drift → release for boost · **E / Enter / click** use item
-- **1–3** pick circuit on the title · **P** pause · **M** mute · **R** restart
+- **1–6** pick circuit on the title · **C** championship (3 races, points) · **P** pause · **M** mute · **R** restart
 
 ## Run it
 

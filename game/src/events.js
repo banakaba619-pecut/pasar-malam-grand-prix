@@ -22,6 +22,20 @@ export function ghostGap(G) {
   return ghostDist - G.player.dist;
 }
 
+// Duel target: the named rival you must finish ahead of.
+export function duelLine(G) {
+  if (!G.rival) return null;
+  const r = G.ais.find((a) => a.name === G.rival);
+  if (!r) return null;
+  const gap = (r.dist - G.player.dist) / 12400;
+  return gap > 0
+    ? `🎯 DUEL ${G.rival} +${gap.toFixed(1)}s — salip dia!`
+    : `🎯 DUEL ${G.rival} ${gap.toFixed(1)}s — tahan posisi!`;
+}
+
+// Championship points by finishing position, P1..P12.
+export const CUP_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0];
+
 export function commentary(G) {
   const p = G.player;
   const order = [...G.ais, p].sort((a, b) => b.dist - a.dist);

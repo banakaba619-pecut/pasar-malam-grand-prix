@@ -2,7 +2,7 @@
 // race-progress strip with all 12 karts, licence chip, title & podium.
 
 import { W, H, LAPS, TRACKS, ITEMS, MAX_SPEED, fmtTime, clamp } from './config.js';
-import { commentary, festivalForLap, ghostGap } from './events.js';
+import { commentary, festivalForLap, ghostGap, duelLine } from './events.js';
 import { forecastText, gateState } from './track.js';
 import { drawKart } from './karts.js';
 
@@ -63,11 +63,12 @@ export function drawHUD(ctx, G) {
 
   // Licence chip — saved progress, always visible.
   panel(ctx, W - 250, H - 118, 236, 104);
-  text(ctx, '🏅 RACING LICENCE', W - 232, H - 100, 14, '#ffd166');
+  text(ctx, '🏅 LICENCE', W - 232, H - 100, 14, '#ffd166');
   text(ctx, `★ stamps ${G.save.stamps.length}   wins ${G.save.wins}`, W - 232, H - 74, 16, '#ffffff');
   const best = G.save.bestLap[G.trackDef.id];
   text(ctx, `best lap ${fmtTime(best)}`, W - 232, H - 50, 15, '#bfe8ff', 'left', 600);
-  text(ctx, `circuits ${G.save.unlocked}/3 · 🏅 feats ${(G.save.feats || []).length}/12`, W - 232, H - 28, 15, '#bfe8ff', 'left', 600);
+  text(ctx, `circuits ${G.save.unlocked}/6 · 🏅 feats ${(G.save.feats || []).length}/15`, W - 232, H - 28, 15, '#bfe8ff', 'left', 600);
+  if (G.cup) text(ctx, `🏆 CUP ${G.cup.race}/3 · PTS ${G.cup.points.YOU || 0}`, W - 28, H - 100, 13, '#f15bb5', 'right', 900);
 
   drawStandings(ctx, G);
   drawMinimap(ctx, G);
@@ -99,7 +100,7 @@ function drawStandings(ctx, G) {
   const order = [...G.ais, G.player].sort((a, b) => b.dist - a.dist);
   const rows = order.slice(0, 5);
   if (!rows.includes(G.player)) rows.push(G.player);
-  panel(ctx, W - 210, 76, 196, 56 + rows.length * 21);
+  panel(ctx, W - 210, 76, 196, 78 + rows.length * 21);
   text(ctx, 'STANDINGS', W - 196, 92, 12, '#ffd166');
   const fest = festivalForLap(G.player.lap);
   text(ctx, `${fest.icon} ${fest.label}`, W - 28, 92, 10.5, '#7ec8e3', 'right', 800);
@@ -115,6 +116,8 @@ function drawStandings(ctx, G) {
   const gg = ghostGap(G) / MAX_SPEED;
   text(ctx, `👻 GHOST ${gg >= 0 ? '+' : ''}${gg.toFixed(1)}s`, W - 196, 120 + rows.length * 21, 12.5,
     gg >= 0 ? '#ff9eb5' : '#06d6a0');
+  const duel = duelLine(G);
+  if (duel) text(ctx, duel, W - 196, 141 + rows.length * 21, 11, '#f15bb5', 'left', 800);
 }
 
 // Minimap: oval circuit, every kart a dot, gate marked.
@@ -128,6 +131,8 @@ function drawMinimap(ctx, G) {
   ctx.beginPath(); ctx.ellipse(cx, cy + 8, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
   const gateA = (G.track.gateZ / G.track.length) * Math.PI * 2 - Math.PI / 2;
   text(ctx, '★', cx + Math.cos(gateA) * rx, cy + 8 + Math.sin(gateA) * ry, 15, '#ffd166', 'center', 900);
+  const pitA = (G.track.pitZ / G.track.length) * Math.PI * 2 - Math.PI / 2;
+  text(ctx, '🛠', cx + Math.cos(pitA) * rx, cy + 8 + Math.sin(pitA) * ry, 12, '#00bbf9', 'center', 900);
   for (const r of [...G.ais, G.player]) {
     const a = (((r.dist % G.track.length) / G.track.length) * Math.PI * 2) - Math.PI / 2;
     ctx.fillStyle = r.color.color;
@@ -149,6 +154,10 @@ function drawProgress(ctx, G) {
   ctx.strokeStyle = 'rgba(255,209,102,0.85)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(gateX, y - 10); ctx.lineTo(gateX, y + 10); ctx.stroke();
   text(ctx, '★gate', gateX, y - 30, 11, '#ffd166', 'center', 800);
+  const pitX = x0 + (x1 - x0) * 0.30;
+  ctx.strokeStyle = 'rgba(0,187,249,0.9)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(pitX, y - 10); ctx.lineTo(pitX, y + 10); ctx.stroke();
+  text(ctx, '🛠pit', pitX, y - 30, 11, '#00bbf9', 'center', 800);
   text(ctx, '🏁', x1 + 2, y, 15, '#ffffff', 'left');
   const total = G.track.length;
   const racers = [...G.ais, G.player].sort((a, b) => a.dist - b.dist);
@@ -165,56 +174,60 @@ function drawProgress(ctx, G) {
 export function drawTitle(ctx, G) {
   // Title over the live grid scene.
   ctx.fillStyle = 'rgba(10,6,32,0.42)'; ctx.fillRect(0, 0, W, H);
-  text(ctx, 'PASAR MALAM', W / 2, 74, 64, '#ffd166', 'center', 900);
-  text(ctx, 'GRAND PRIX', W / 2, 128, 64, '#ffffff', 'center', 900);
-  text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 3 Circuits · 12 Feats', W / 2, 168, 23, '#bfe8ff', 'center');
-  text(ctx, '◆ JADWAL PASAR: shortcut gate opens LAP 2, lantern boost LAP 3 — plan your line!',
-    W / 2, 198, 17, '#06d6a0', 'center');
+  text(ctx, 'PASAR MALAM GRAND PRIX', W / 2, 52, 52, '#ffd166', 'center', 900);
+  text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 6 Circuits · 15 Feats · 3-Race Championship', W / 2, 92, 21, '#bfe8ff', 'center');
+  text(ctx, '◆ JADWAL PASAR: shortcut LAP 2 · lantern LAP 3 · 🛠 pit-pasar left lane — plan your line!',
+    W / 2, 120, 16, '#06d6a0', 'center');
 
   TRACKS.forEach((t, i) => {
-    const x = 92 + i * 272, y = 222, locked = i + 1 > G.save.unlocked;
+    const col = i % 3, row = Math.floor(i / 3);
+    const x = 92 + col * 272, y = 140 + row * 92, locked = i + 1 > G.save.unlocked;
     const sel = i === G.trackIdx;
     ctx.fillStyle = sel ? 'rgba(255,209,102,0.92)' : 'rgba(14,10,38,0.82)';
     ctx.strokeStyle = sel ? '#ffffff' : 'rgba(255,209,102,0.5)'; ctx.lineWidth = sel ? 4 : 2;
-    ctx.beginPath(); ctx.roundRect(x, y, 248, 104, 14); ctx.fill(); ctx.stroke();
-    text(ctx, `${i + 1}. ${t.name}`, x + 124, y + 30, 21, sel ? '#1b1040' : '#ffd166', 'center', 900);
-    text(ctx, t.sub, x + 124, y + 58, 15, sel ? '#4a1e6e' : '#bfe8ff', 'center', 600);
+    ctx.beginPath(); ctx.roundRect(x, y, 248, 80, 14); ctx.fill(); ctx.stroke();
+    text(ctx, `${i + 1}. ${t.name}`, x + 124, y + 24, 19, sel ? '#1b1040' : '#ffd166', 'center', 900);
+    text(ctx, t.sub, x + 124, y + 46, 13.5, sel ? '#4a1e6e' : '#bfe8ff', 'center', 600);
     const best = G.save.bestLap[t.id];
     text(ctx, locked ? '🔒 podium to unlock' : `best lap ${fmtTime(best)}`,
-      x + 124, y + 88, 15, sel ? '#1b1040' : '#ffffff', 'center', 700);
+      x + 124, y + 66, 13.5, sel ? '#1b1040' : '#ffffff', 'center', 700);
   });
 
   // The 9 power-ups, named on the title so the count is honest.
-  panel(ctx, 92, 338, W - 184, 72);
-  text(ctx, '9 POWER-UPS', 112, 356, 14, '#ffd166');
+  panel(ctx, 92, 332, W - 184, 62);
+  text(ctx, '9 POWER-UPS', 112, 348, 13, '#ffd166');
+  text(ctx, '🏆 [C] CHAMPIONSHIP: 3 races · points 25-18-15-12… · 🎯 duel your named rival', W - 112, 348, 13.5, '#f15bb5', 'right', 800);
   ITEMS.forEach((item, i) => {
     const x = 112 + i * 84;
-    text(ctx, item.icon, x + 30, 388, 26, '#ffffff', 'center');
-    text(ctx, item.label.split(' ')[0], x + 30, 404, 10.5, '#bfe8ff', 'center', 700);
+    text(ctx, item.icon, x + 30, 374, 24, '#ffffff', 'center');
+    text(ctx, item.label.split(' ')[0], x + 30, 390, 10, '#bfe8ff', 'center', 700);
   });
 
-  panel(ctx, 92, 420, W - 184, 92);
-  text(ctx, '🏅 LICENCE', 112, 440, 15, '#ffd166');
-  text(ctx, `stamps ${G.save.stamps.length} · wins ${G.save.wins} · podiums ${G.save.podiums} · races ${G.save.races} · 🏅 feats ${(G.save.feats || []).length}/12`,
-    112, 464, 17, '#ffffff', 'left', 600);
+  panel(ctx, 92, 404, W - 184, 78);
+  text(ctx, '🏅 LICENCE', 112, 422, 14, '#ffd166');
+  text(ctx, `stamps ${G.save.stamps.length} · wins ${G.save.wins} · podiums ${G.save.podiums} · races ${G.save.races} · circuits ${G.save.unlocked}/6 · 🏅 feats ${(G.save.feats || []).length}/15`,
+    112, 444, 16, '#ffffff', 'left', 600);
   G.save.stamps.slice(-6).forEach((s, i) => {
     const x = 112 + i * 126;
-    ctx.save(); ctx.translate(x + 52, 492); ctx.rotate(-0.08);
+    ctx.save(); ctx.translate(x + 52, 468); ctx.rotate(-0.08);
     ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.roundRect(-52, -18, 104, 36, 8); ctx.stroke();
-    text(ctx, `★ P${s.pos} ${s.track.split(' ')[0]}`, 0, 0, 13, '#ff9eb5', 'center', 900);
+    ctx.beginPath(); ctx.roundRect(-52, -14, 104, 28, 8); ctx.stroke();
+    text(ctx, `★ P${s.pos} ${s.track.split(' ')[0]}`, 0, 0, 12.5, '#ff9eb5', 'center', 900);
     ctx.restore();
   });
   if (!G.save.stamps.length)
-    text(ctx, 'finish top-3 to earn your first podium stamp', 112, 492, 15, '#8a8fb0', 'left', 600);
+    text(ctx, 'finish top-3 to earn your first podium stamp', 112, 468, 14, '#8a8fb0', 'left', 600);
 
-  // Start button (also Enter / click)
-  const bx = W / 2 - 150, by = H - 50;
+  // Start buttons (also Enter / C / click)
+  const by = H - 62;
   ctx.fillStyle = '#06d6a0';
-  ctx.beginPath(); ctx.roundRect(bx, by - 26, 300, 46, 14); ctx.fill();
-  text(ctx, '▶  START RACE  [Enter]', W / 2, by - 2, 22, '#073b2c', 'center', 900);
-  text(ctx, 'auto-gas · A D / ← → steer · SHIFT drift→boost · E item · S brake · P pause · M mute · mouse steers, click = item',
-    W / 2, H - 15, 13.5, 'rgba(255,255,255,0.85)', 'center', 600);
+  ctx.beginPath(); ctx.roundRect(W / 2 - 320, by - 24, 300, 44, 14); ctx.fill();
+  text(ctx, '▶  START RACE  [Enter]', W / 2 - 170, by - 1, 20, '#073b2c', 'center', 900);
+  ctx.fillStyle = '#f15bb5';
+  ctx.beginPath(); ctx.roundRect(W / 2 + 20, by - 24, 300, 44, 14); ctx.fill();
+  text(ctx, '🏆 CHAMPIONSHIP  [C]', W / 2 + 170, by - 1, 20, '#2b0a1e', 'center', 900);
+  text(ctx, 'auto-gas · A D / ← → steer · SHIFT drift→boost · E item · S brake · 1–6 circuit · P pause · M mute',
+    W / 2, H - 16, 13.5, 'rgba(255,255,255,0.85)', 'center', 600);
 }
 
 export function drawResults(ctx, G) {
@@ -254,7 +267,13 @@ export function drawResults(ctx, G) {
     text(ctx, 'STAMP SAVED TO LICENCE', 0, 14, 12.5, '#ff9eb5', 'center', 800);
     ctx.restore();
   }
-  if (G.unlockedNow)
+  if (G.cup) {
+    const table = Object.entries(G.cup.points).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const line = table.map(([n, pts], i) => `${i + 1}.${n} ${pts}`).join(' · ');
+    text(ctx, G.cup.race >= 3 ? `🏆 CHAMPIONSHIP FINAL: ${line}` : `🏆 CUP ${G.cup.race}/3 STANDINGS: ${line}`,
+      W / 2, 540, 17, '#f15bb5', 'center', 900);
+  } else if (G.unlockedNow)
     text(ctx, `🔓 NEW CIRCUIT UNLOCKED: ${G.unlockedNow}`, W / 2, 540, 20, '#06d6a0', 'center', 900);
-  text(ctx, 'Enter = race again · T = title / change circuit', W / 2, 572, 17, '#ffffff', 'center', 600);
+  text(ctx, G.cup && G.cup.race < 3 ? 'Enter = next championship race · T = title'
+    : 'Enter = race again · T = title / change circuit', W / 2, 572, 17, '#ffffff', 'center', 600);
 }

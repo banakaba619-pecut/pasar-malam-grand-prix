@@ -1,4 +1,5 @@
-// Pasar Malam Grand Prix — 12 karts, 3 laps, 9 power-ups, 3 circuits, 12 feats.
+// Pasar Malam Grand Prix — 12 karts, 3 laps, 9 power-ups, 6 circuits,
+// 15 feats, 3-race championship, pit-pasar stops and a named rival duel.
 // Race loop, player physics (drift→boost), collisions, the scheduled
 // JADWAL PASAR gate, laps/positions and the finish. Preview first,
 // always: this file only plays the game.
@@ -10,7 +11,7 @@ import { drawItem, useItem } from './items.js';
 import { renderRace } from './render.js';
 import { drawHUD, drawTitle, drawResults } from './hud.js';
 import { loadSave, recordRace, awardFeat } from './save.js';
-import { crosswind, ghostGap } from './events.js';
+import { crosswind, ghostGap, CUP_POINTS } from './events.js';
 import { initAudio, updateAudio, sfx, toggleMute, isMuted } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -33,6 +34,7 @@ const G = {
   countdown: 0, paused: false, skyShift: 0, gateCountdown: null,
   bannerText: '', bannerColor: '#fff', bannerUntil: 0, itemFlash: 0,
   save: loadSave(), newStamp: null, unlockedNow: null, lastGateLap: 0,
+  cup: null, rival: null, rivalBeaten: false, lastPitLap: 0, pitTimer: 0,
   banner(msg, color) { this.bannerText = msg; this.bannerColor = color; this.bannerUntil = this.time + 2.4; },
 };
 
@@ -44,8 +46,12 @@ function setupRace(trackIdx) {
   G.player = player; G.ais = ais;
   G.held = null; G.hazards = []; G.raceTime = 0; G.lapStart = 0;
   G.bestLap = null; G.newStamp = null; G.unlockedNow = null; G.lastGateLap = 0;
+  G.lastPitLap = 0; G.pitTimer = 0; G.rivalBeaten = false; G.spunOnce = false;
   G.position = G.track.length - 966;
   updatePositions();
+  // Duel rival: the kart starting just ahead of you, by name.
+  const ahead = G.ais.filter((a) => a.pos < G.player.pos).sort((a, b) => b.pos - a.pos)[0];
+  G.rival = ahead ? ahead.name : G.ais[0].name;
 }
 
 function updatePositions() {
@@ -54,10 +60,18 @@ function updatePositions() {
 }
 
 function startRace() {
-  if (G.trackIdx + 1 > G.save.unlocked) { sfx.hit(); return; }
+  if (!G.cup && G.trackIdx + 1 > G.save.unlocked) { sfx.hit(); return; }
   setupRace(G.trackIdx);
   G.state = 'countdown'; G.countdown = 3.4; G.counted = 4;
   initAudio();
+}
+
+// Championship: 3 races (circuits 1→2→3), points P1=25 … P10=1.
+function startCup() {
+  G.cup = { race: 1, points: {} };
+  G.trackIdx = 0;
+  startRace();
+  G.banner('🏆 KEJUARAAN — BALAPAN 1/3 · PASAR MALAM', '#ffd166');
 }
 
 const keys = {};
@@ -71,14 +85,19 @@ addEventListener('keydown', (e) => {
   if (k === 'm') G.banner(toggleMute() ? '🔇 MUTED' : '🔊 SOUND ON', '#fff');
   if (k === 'p' && (G.state === 'race' || G.state === 'countdown')) G.paused = !G.paused;
   if (G.state === 'title') {
-    if (['1', '2', '3'].includes(k)) { G.trackIdx = Number(k) - 1; setupRace(G.trackIdx); G.position = G.track.length - 5600; }
-    if (k === 'enter' || k === ' ') startRace();
+    if (['1', '2', '3', '4', '5', '6'].includes(k)) { G.cup = null; G.trackIdx = Number(k) - 1; setupRace(G.trackIdx); G.position = G.track.length - 5600; }
+    if (k === 'c') startCup();
+    if (k === 'enter' || k === ' ') { G.cup = null; startRace(); }
   } else if (G.state === 'race') {
     if (k === 'e' || k === 'enter') useItem(G);
     if (k === 'r') startRace();
   } else if (G.state === 'results') {
-    if (k === 'enter') startRace();
-    if (k === 't') { G.state = 'title'; setupRace(G.trackIdx); G.position = G.track.length - 5600; }
+    if (k === 'enter') {
+      if (G.cup && G.cup.race < 3) { G.cup.race += 1; G.trackIdx = G.cup.race - 1; startRace(); }
+      else if (G.cup) { G.cup = null; G.state = 'title'; setupRace(0); G.position = G.track.length - 5600; }
+      else startRace();
+    }
+    if (k === 't') { G.cup = null; G.state = 'title'; setupRace(G.trackIdx); G.position = G.track.length - 5600; }
   }
 });
 addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
@@ -145,6 +164,8 @@ function updatePlayer(dt) {
   const prevZ = p.z;
   p.z += p.speed * dt;
   checkGate(prevZ, p.z);
+  checkPit(prevZ, p.z);
+  G.pitTimer = Math.max(0, G.pitTimer - dt);
   if (p.z >= len) {
     p.z -= len;
     const lapTime = G.raceTime - G.lapStart;
@@ -178,6 +199,20 @@ function checkGate(prevZ, newZ) {
     p.speed *= 0.45;
     G.banner('★ GATE CLOSED — OPENS LAP 2!', '#ff9e9e'); sfx.hit();
   }
+}
+
+// Pit Pasar (left lane, once per lap): the crew swaps your item for a
+// fresh draw and sends you out boosted — a real route decision.
+function checkPit(prevZ, newZ) {
+  const p = G.player, pitZ = G.track.pitZ;
+  if (prevZ >= pitZ || newZ < pitZ || G.lastPitLap === p.lap) return;
+  G.lastPitLap = p.lap;
+  if (p.x >= -0.3) return; // missed the pit lane
+  G.held = drawItem(p.pos, rand);
+  p.boost = Math.max(p.boost, 1.6);
+  G.pitTimer = 2.2;
+  G.banner(`🛠 PIT PASAR! ITEM → ${G.held.icon} ${G.held.label} + BOOST`, '#00bbf9');
+  sfx.pickup(); feat('pit');
 }
 
 function checkPickupsAndHits(dt) {
@@ -236,7 +271,7 @@ function checkPickupsAndHits(dt) {
 
 function feat(id) {
   const label = awardFeat(G.save, id);
-  if (label) setTimeout(() => G.banner(`🏅 FEAT: ${label} (${G.save.feats.length}/12)`, '#ffd166'), 900);
+  if (label) setTimeout(() => G.banner(`🏅 FEAT: ${label} (${G.save.feats.length}/15)`, '#ffd166'), 900);
 }
 
 function finishRace() {
@@ -247,6 +282,18 @@ function finishRace() {
   const before = G.save.unlocked;
   G.newStamp = recordRace(G.save, G.trackDef, G.player.pos, G.bestLap);
   if (G.save.unlocked > before) G.unlockedNow = TRACKS[G.save.unlocked - 1].name;
+  const rival = G.ais.find((a) => a.name === G.rival);
+  if (rival && G.player.pos < rival.pos) awardFeat(G.save, 'duel');
+  if (G.cup) {
+    for (const r of [...G.ais, G.player]) {
+      const key = r.isPlayer ? 'YOU' : r.name;
+      G.cup.points[key] = (G.cup.points[key] || 0) + (CUP_POINTS[r.pos - 1] || 0);
+    }
+    if (G.cup.race >= 3) {
+      const table = Object.entries(G.cup.points).sort((a, b) => b[1] - a[1]);
+      if (table[0] && table[0][0] === 'YOU') awardFeat(G.save, 'cup');
+    }
+  }
   sfx.finish();
 }
 
@@ -268,6 +315,11 @@ function update(dt) {
   for (const ai of G.ais) updateAI(G, ai, dt, rand);
   updatePositions();
   if (G.player.pos < prevPos) feat('overtake');
+  const rival = G.ais.find((a) => a.name === G.rival);
+  if (rival && !G.rivalBeaten && G.player.dist > rival.dist) {
+    G.rivalBeaten = true;
+    G.banner(`🎯 DUEL MENANG — ${G.rival} TERSALIP!`, '#f15bb5'); sfx.gate(); feat('duel');
+  }
   // Gate countdown for the forecast panel.
   const p = G.player, len = G.track.length;
   let toGate = G.track.gateZ - p.z;
@@ -290,7 +342,14 @@ function render() {
 // ---- Deterministic screenshot scenes (real renders of the game) ----
 function stageShot(name) {
   G.autoGas = false;
-  if (name === 'grid') { G.state = 'title'; G.position = G.track.length - 5600; return; }
+  if (name === 'grid') {
+    G.state = 'title'; G.position = G.track.length - 5600;
+    G.save = { ...G.save, stamps: [{ track: 'Pasar Malam', pos: 1 }, { track: 'Dermaga Fajar', pos: 2 }],
+      wins: 1, podiums: 2, races: 4, unlocked: 4,
+      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3', 'pit', 'duel'],
+      bestLap: { pasar: 18.6, dermaga: 19.4, kebun: 20.1 } };
+    return;
+  }
   const p = G.player, len = G.track.length;
   const place = (ai, distAhead, x) => {
     ai.dist = p.dist + distAhead;
@@ -300,9 +359,11 @@ function stageShot(name) {
   };
   if (name === 'cover' || name === 'action') {
     G.save = { ...G.save, stamps: [{ track: 'Pasar Malam', pos: 2 }, { track: 'Pasar Malam', pos: 1 }],
-      wins: 1, podiums: 2, races: 3, unlocked: 2,
-      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3'],
+      wins: 1, podiums: 2, races: 4, unlocked: 4,
+      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3', 'pit', 'duel'],
       bestLap: { ...G.save.bestLap, [G.trackDef.id]: 18.6 } };
+    G.cup = { race: 2, points: { YOU: 18, Sinta: 25, Bimo: 15, Rara: 12 } };
+    G.rival = 'Sinta';
   }
   if (name === 'cover') {
     // Lap 2, P4, shortcut gate ahead on the right, sambal in the tray.
@@ -329,7 +390,8 @@ function stageShot(name) {
     G.raceTime = 57.9; G.bestLap = 18.6; G.state = 'results'; G.time = 44.1;
     G.ais.forEach((ai, i) => place(ai, -1800 - i * 2400, [-0.4, 0.4, -0.2, 0.55, -0.6, 0.15, -0.35, 0.6, -0.5, 0.25, -0.1][i]));
     G.newStamp = { track: G.trackDef.name, pos: 1 };
-    G.unlockedNow = 'DERMAGA FAJAR';
+    G.unlockedNow = 'GUNUNG BARA';
+    G.cup = { race: 3, points: { YOU: 68, Sinta: 61, Bimo: 54, Rara: 47, Joko: 40 } };
   }
   G.position = ((p.z - 966) % len + len) % len;
   let toGate = G.track.gateZ - p.z; if (toGate < 0) toGate += len;
