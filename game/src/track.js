@@ -1,7 +1,7 @@
 // Circuit building: road segments with curves and hills, roadside
 // decoration, item-box rows, boost pads and the JADWAL PASAR gate.
 // Signature mechanic: the shortcut gate opens on a fixed schedule —
-// lap 1 closed, lap 2 shortcut open, lap 3 lantern boost — and the
+// lap 1 closed, lap 2 shortcut open, lap 3 dragon boost — and the
 // forecast is shown from the start so the player plans the racing line.
 
 import { SEG_LEN, RUMBLE, GATE_AT, PIT_AT } from './config.js';
@@ -77,11 +77,11 @@ export function findSegment(track, z) {
 export function gateState(lap) {
   if (lap <= 1) return { mode: 'closed', label: 'GATE CLOSED' };
   if (lap === 2) return { mode: 'shortcut', label: 'SHORTCUT OPEN' };
-  return { mode: 'boost', label: 'LANTERN BOOST' };
+  return { mode: 'boost', label: '🐉 DRAGON BOOST' };
 }
 
 export function forecastText(lap) {
-  if (lap <= 1) return 'NEXT: SHORTCUT LAP 2 → LANTERN LAP 3 · 🛠 PIT LEFT 30%';
-  if (lap === 2) return 'NOW: SHORTCUT OPEN (RIGHT) → LANTERN LAP 3 · 🛠 PIT LEFT';
-  return 'NOW: LANTERN BOOST (RIGHT) → FINISH · 🛠 PIT LEFT 30%';
+  if (lap <= 1) return 'NEXT: SHORTCUT LAP 2 → 🐉 DRAGON LAP 3 · 🛠 PIT LEFT 30%';
+  if (lap === 2) return 'NOW: SHORTCUT OPEN (RIGHT) → 🐉 DRAGON LAP 3 · 🛠 PIT LEFT';
+  return 'NOW: 🐉 DRAGON BOOST (RIGHT) → FINISH · 🛠 PIT LEFT 30%';
 }

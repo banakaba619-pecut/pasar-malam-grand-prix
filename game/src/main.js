@@ -192,7 +192,7 @@ function updatePlayer(dt) {
     p.lap += 1;
     if (p.lap > LAPS) return finishRace();
     if (p.lap === LAPS) feat('final');
-    G.banner(p.lap === LAPS ? '🏁 FINAL LAP — LANTERN BOOST GATE OPEN!' : `LAP ${p.lap} — SHORTCUT GATE OPEN (RIGHT LANE)`, '#ffd166');
+    G.banner(p.lap === LAPS ? '🐉 FINAL LAP — GERBANG NAGA TERBUKA!' : `LAP ${p.lap} — SHORTCUT GATE OPEN (RIGHT LANE)`, '#ffd166');
     sfx.lap();
   }
   p.dist = (p.lap - 1) * len + p.z;
@@ -212,7 +212,7 @@ function checkGate(prevZ, newZ) {
     G.banner('★ SHORTCUT! MARKET ALLEY!', '#06d6a0'); sfx.gate(); feat('shortcut');
   } else if (gate.mode === 'boost' && inLane) {
     p.boost = Math.max(p.boost, 2.4);
-    G.banner('🏮 LANTERN BOOST!', '#ffd166'); sfx.gate(); feat('lantern');
+    G.banner('🐉 DRAGON BOOST!', '#ffd166'); sfx.gate(); feat('lantern');
   } else if (gate.mode === 'closed' && inLane) {
     p.speed *= 0.45;
     G.banner('★ GATE CLOSED — OPENS LAP 2!', '#ff9e9e'); sfx.hit();
@@ -430,7 +430,7 @@ function stageShot(name) {
     G.held = { id: 'petasan', icon: '✦', label: 'PETASAN STUN', hint: 'spins kart ahead' };
     G.ais.forEach((ai, i) => place(ai, [2100, -1700, -3300, -5200, -7000, -9000, -11200, -13500, -16000, -18800, -22000][i],
       [0.2, -0.5, 0.45, -0.2, 0.6, -0.6, 0.1, -0.35, 0.55, -0.15, 0.3][i]));
-    G.banner('🏁 FINAL LAP — LANTERN BOOST GATE OPEN!', '#ffd166');
+    G.banner('🐉 FINAL LAP — GERBANG NAGA TERBUKA!', '#ffd166');
   } else if (name === 'garage') {
     G.state = 'garage'; G.time = 12.3;
     G.save = { ...G.save, coins: 340, upgrades: { engine: 2, tires: 1, item: 0 },

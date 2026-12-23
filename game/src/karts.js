@@ -60,7 +60,7 @@ export function updateAI(G, ai, dt, rand) {
 
 // Rear-view vector kart. (cx, cy) is the ground contact centre, w = width.
 export function drawKart(ctx, cx, cy, w, kart, opts = {}) {
-  const { steer = 0, bounce = 0, flame = 0, ghost = 0, shield = 0, spinA = 0, label = null } = opts;
+  const { steer = 0, bounce = 0, flame = 0, ghost = 0, shield = 0, spinA = 0, label = null, hero = 0, time = 0 } = opts;
   const h = w * 0.62;
   ctx.save();
   ctx.translate(cx, cy + bounce);
@@ -77,16 +77,37 @@ export function drawKart(ctx, cx, cy, w, kart, opts = {}) {
     ctx.beginPath(); ctx.roundRect(s * w * 0.5 - w * 0.11, -h * 0.42, w * 0.22, h * 0.42, w * 0.06); ctx.fill();
     ctx.fillStyle = kart.trim;
     ctx.beginPath(); ctx.arc(s * w * 0.5, -h * 0.2, w * 0.055, 0, Math.PI * 2); ctx.fill();
+    if (hero) { // tread stripes + warm rim light on the outer edge
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      for (let tI = 0; tI < 3; tI++)
+        ctx.fillRect(s * w * 0.5 - w * 0.1, -h * (0.36 - tI * 0.13), w * 0.2, h * 0.035);
+      ctx.strokeStyle = 'rgba(255,170,90,0.85)'; ctx.lineWidth = w * 0.016;
+      ctx.beginPath();
+      ctx.moveTo(s * w * 0.61, -h * 0.4); ctx.lineTo(s * w * 0.61, -h * 0.04);
+      ctx.stroke();
+    }
     ctx.fillStyle = '#191b26';
   }
-  // body
-  ctx.fillStyle = kart.color;
+  // body (hero gets a dusk-lit gradient, rivals a flat fill)
+  if (hero) {
+    const bg = ctx.createLinearGradient(0, -h * 0.55, 0, 0);
+    bg.addColorStop(0, '#ffe29a'); bg.addColorStop(0.45, kart.color); bg.addColorStop(1, '#e4572e');
+    ctx.fillStyle = bg;
+  } else ctx.fillStyle = kart.color;
   ctx.beginPath();
   ctx.moveTo(-w * 0.42, -h * 0.08); ctx.lineTo(-w * 0.34, -h * 0.52);
   ctx.lineTo(w * 0.34, -h * 0.52); ctx.lineTo(w * 0.42, -h * 0.08);
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = kart.trim;
   ctx.fillRect(-w * 0.4, -h * 0.2, w * 0.8, h * 0.09);
+  if (hero) { // racing number plate, readable at cover scale
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.roundRect(-w * 0.13, -h * 0.46, w * 0.26, h * 0.2, w * 0.03); ctx.fill();
+    ctx.fillStyle = '#1b1040';
+    ctx.font = `900 ${w * 0.15}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('12', 0, -h * 0.355);
+  }
   // seat + driver torso
   ctx.fillStyle = '#23263a';
   ctx.beginPath(); ctx.roundRect(-w * 0.2, -h * 0.78, w * 0.4, h * 0.4, w * 0.08); ctx.fill();
@@ -98,6 +119,19 @@ export function drawKart(ctx, cx, cy, w, kart, opts = {}) {
     ctx.beginPath(); ctx.moveTo(s * w * 0.14, -h * 0.62);
     ctx.lineTo(s * w * 0.24 + steer * w * 0.04, -h * 0.46); ctx.stroke();
   }
+  if (hero) { // fluttering scarf, speed-readable silhouette
+    ctx.fillStyle = '#ef476f';
+    for (let i = 0; i < 3; i++) {
+      const sway = Math.sin(time * 11 + i * 1.4) * w * 0.03;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.05, -h * 0.92);
+      ctx.quadraticCurveTo(-w * (0.24 + i * 0.09), -h * (1.0 - i * 0.05) + sway,
+        -w * (0.38 + i * 0.1), -h * (0.88 - i * 0.07) + sway * 1.6);
+      ctx.quadraticCurveTo(-w * (0.22 + i * 0.08), -h * (0.82 - i * 0.04),
+        -w * 0.04, -h * 0.82);
+      ctx.closePath(); ctx.fill();
+    }
+  }
   // helmet
   ctx.fillStyle = kart.helmet;
   ctx.beginPath(); ctx.arc(steer * w * 0.03, -h * 0.86, w * 0.17, 0, Math.PI * 2); ctx.fill();
@@ -105,12 +139,26 @@ export function drawKart(ctx, cx, cy, w, kart, opts = {}) {
   ctx.beginPath(); ctx.arc(steer * w * 0.03 - w * 0.05, -h * 0.93, w * 0.05, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = kart.color;
   ctx.fillRect(steer * w * 0.03 - w * 0.17, -h * 0.9, w * 0.34, h * 0.07);
+  if (hero) { // centre stripe + sunset rim on the helmet
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(steer * w * 0.03 - w * 0.035, -h * 1.03, w * 0.07, h * 0.2);
+    ctx.strokeStyle = 'rgba(255,170,90,0.95)'; ctx.lineWidth = w * 0.02;
+    ctx.beginPath(); ctx.arc(steer * w * 0.03, -h * 0.86, w * 0.165, -0.5, 0.9); ctx.stroke();
+  }
   // spoiler
   ctx.fillStyle = '#23263a';
   ctx.fillRect(-w * 0.3, -h * 0.62, w * 0.05, h * 0.2);
   ctx.fillRect(w * 0.25, -h * 0.62, w * 0.05, h * 0.2);
-  ctx.fillStyle = kart.color;
+  ctx.fillStyle = hero ? kart.trim : kart.color;
   ctx.beginPath(); ctx.roundRect(-w * 0.46, -h * 0.7, w * 0.92, h * 0.1, w * 0.03); ctx.fill();
+  if (hero) { // spoiler endplates + warm top edge
+    ctx.fillStyle = kart.color;
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.roundRect(s * w * 0.46 - w * 0.025, -h * 0.82, w * 0.05, h * 0.24, w * 0.015); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,220,150,0.9)';
+    ctx.fillRect(-w * 0.46, -h * 0.7, w * 0.92, h * 0.025);
+  }
   // exhausts + flames
   for (const s of [-1, 1]) {
     ctx.fillStyle = '#3a3e55';

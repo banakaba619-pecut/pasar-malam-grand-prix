@@ -5,6 +5,7 @@ import { W, H, SEG_LEN, ROAD_W, CAM_H, CAM_DEPTH, DRAW_DIST, clamp } from './con
 import { drawKart } from './karts.js';
 import { gateState } from './track.js';
 import { ghostGap } from './events.js';
+import { drawDuskLayers, drawDragonGate, drawBoostFeel } from './festival.js';
 
 const SPRITE_W = { tent: 1450, stall: 1150, lantern: 340, boat: 1650, palm: 850, tea: 1150, crowd: 1300, vendor: 1050 };
 
@@ -25,6 +26,7 @@ export function drawSky(ctx, G) {
   ctx.fillStyle = t.sun;
   ctx.beginPath(); ctx.arc(mx, my, 30, 0, Math.PI * 2); ctx.fill();
   if (t.id === 'pasar') { ctx.fillStyle = t.sky[0]; ctx.beginPath(); ctx.arc(mx + 14, my - 8, 26, 0, Math.PI * 2); ctx.fill(); }
+  drawDuskLayers(ctx, G);
   // ferris wheel silhouette with lit cabins, parallax against the sky
   drawFerris(ctx, W * 0.16 - G.skyShift * 0.7, H * 0.47, 118, G.time);
   drawBalloon(ctx, G);
@@ -32,12 +34,6 @@ export function drawSky(ctx, G) {
   drawKites(ctx, G);
   if (G.player && G.player.lap >= 2 && ['pasar', 'lentera', 'bara'].includes(t.id)) drawFireworks(ctx, G);
   if (G.player && G.player.lap === 2) drawConfetti(ctx, G);
-  // hills
-  ctx.fillStyle = t.hill;
-  ctx.beginPath(); ctx.moveTo(0, H * 0.52);
-  for (let x = 0; x <= W; x += 40)
-    ctx.lineTo(x, H * 0.52 - 26 - 30 * Math.abs(Math.sin((x + G.skyShift * 1.6) * 0.006)));
-  ctx.lineTo(W, H * 0.62); ctx.lineTo(0, H * 0.62); ctx.closePath(); ctx.fill();
   // ground base
   ctx.fillStyle = t.grass[1]; ctx.fillRect(0, H * 0.58, W, H * 0.42);
 }
@@ -177,6 +173,7 @@ export function renderRace(ctx, G) {
     maxY = seg.p1.screen.y;
   }
 
+  drawDragonGate(ctx, G);
   // Sprites, boxes, hazards and karts back-to-front.
   for (let n = drawn.length - 1; n >= 0; n--) {
     const seg = drawn[n];
@@ -186,7 +183,7 @@ export function renderRace(ctx, G) {
       if (box.taken > G.time) continue;
       const bx = seg.p1.screen.x + scale * box.x * ROAD_W * (W / 2);
       const bw = scale * 330 * (W / 2);
-      if (bw < 4 || bw > 150 || seg.p1.screen.y > seg.clip + bw) continue;
+      if (bw < 4 || bw > 92 || seg.p1.screen.y > seg.clip + bw) continue;
       drawItemBox(ctx, bx, seg.p1.screen.y - Math.sin(G.time * 4 + seg.index) * bw * 0.12, bw, G.time);
     }
     for (const pad of seg.pads) {
@@ -221,7 +218,7 @@ export function renderRace(ctx, G) {
       if (pkSeg !== seg.index) continue;
       const px = seg.p1.screen.x + scale * pk.x * ROAD_W * (W / 2);
       const pw = scale * 620 * (W / 2);
-      if (pw < 5 || pw > 170) continue;
+      if (pw < 5 || pw > 118) continue;
       const bob = Math.sin(G.time * 3.4 + pk.z * 0.001) * pw * 0.14;
       ctx.save();
       ctx.shadowColor = '#ffd166'; ctx.shadowBlur = pw * 0.4;
@@ -258,12 +255,13 @@ export function renderRace(ctx, G) {
   const speedRatio = clamp(p.speed / (SEG_LEN * 62), 0, 1.4);
   const bounce = Math.sin(G.time * 22) * 2.2 * speedRatio;
   if (p.drift > 0) drawDriftSmoke(ctx, G);
-  drawKart(ctx, W / 2 + p.steerVis * 26, H - 62 + bounce, 224, p.color, {
-    steer: p.steerVis, flame: p.boost > 0 || p.surge > 0 ? 1 : speedRatio > 0.92 ? 0.4 : 0,
+  drawKart(ctx, W / 2 + p.steerVis * 30, H - 120 + bounce, 272, p.color, {
+    steer: p.steerVis, hero: 1, time: G.time,
+    flame: p.boost > 0 || p.surge > 0 ? 1.3 : speedRatio > 0.92 ? 0.45 : 0,
     ghost: p.ghost, shield: p.shield, spinA: p.spin > 0 ? G.time : 0,
   });
   if (p.draft > 0) drawKite(ctx, G);
-  if (p.boost > 0 || p.surge > 0) drawSpeedLines(ctx, G);
+  drawBoostFeel(ctx, G);
 }
 
 // Best-lap ghost: translucent kart at its true pace gap.
@@ -272,9 +270,9 @@ function drawGhostKart(ctx, G) {
   if (Math.abs(gap) > 14000 || G.state !== 'race') return;
   const ahead = gap >= 0;
   const t = clamp(Math.abs(gap) / 14000, 0, 1);
-  const kw = 190 - t * 120;
-  const gx = W / 2 + Math.sin(G.raceTime * 0.7) * 90 + (ahead ? 150 : -170);
-  const gy = H - 96 - t * 200;
+  const kw = 152 - t * 98;
+  const gx = W / 2 + Math.sin(G.raceTime * 0.7) * 44 + (ahead ? 168 : -168);
+  const gy = H - 176 - t * 160;
   ctx.save(); ctx.globalAlpha = 0.5;
   drawKart(ctx, gx, gy, kw, { color: '#bfe8ff', trim: '#ffffff', helmet: '#e8f6ff' },
     { ghost: 1, label: `👻 GHOST ${ahead ? '+' : ''}${(gap / 12400).toFixed(1)}s` });
@@ -301,11 +299,20 @@ function drawFireworks(ctx, G) {
 
 function drawDriftSmoke(ctx, G) {
   ctx.save();
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI + G.time * 3;
-    const x = W / 2 + Math.cos(a) * (95 + (i % 4) * 16), y = H - 34 + Math.sin(a) * 12;
-    ctx.fillStyle = `rgba(255,255,255,${0.16 + (i % 3) * 0.08})`;
-    ctx.beginPath(); ctx.arc(x, y, 12 + (i % 4) * 5, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI + G.time * 3;
+    const x = W / 2 + Math.cos(a) * (120 + (i % 4) * 18), y = H - 72 + Math.sin(a) * 14;
+    ctx.fillStyle = `rgba(255,255,255,${0.15 + (i % 3) * 0.08})`;
+    ctx.beginPath(); ctx.arc(x, y, 13 + (i % 4) * 6, 0, Math.PI * 2); ctx.fill();
+  }
+  // Drift sparks flying off the rear tires, charge-coloured.
+  const spark = G.player.driftCharge >= 1 ? '#ffd166' : '#00bbf9';
+  ctx.fillStyle = spark;
+  for (let i = 0; i < 12; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = W / 2 + side * (140 + ((i * 37 + G.time * 260) % 70));
+    const y = H - 84 + ((i * 23 + G.time * 180) % 40);
+    ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -319,17 +326,6 @@ function drawKite(ctx, G) {
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#ffd166';
   ctx.beginPath(); ctx.moveTo(kx, ky - 30); ctx.lineTo(kx + 26, ky); ctx.lineTo(kx, ky); ctx.closePath(); ctx.fill();
-}
-
-function drawSpeedLines(ctx, G) {
-  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3;
-  for (let i = 0; i < 10; i++) {
-    const y = ((i * 97 + G.time * 900) % H);
-    const side = i % 2 ? 1 : -1;
-    const x = W / 2 + side * (300 + (i % 3) * 60);
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + side * 46, y + 30); ctx.stroke();
-  }
-  ctx.restore();
 }
 
 function drawItemBox(ctx, cx, baseY, w, time) {

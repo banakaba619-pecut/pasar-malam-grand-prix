@@ -69,7 +69,7 @@ export function drawHUD(ctx, G) {
   const best = G.save.bestLap[G.trackDef.id];
   const medal = medalFor(G.trackDef.id, best);
   text(ctx, `best lap ${fmtTime(best)} ${medal ? medal.icon + ' ' + medal.label : '· ' + medalTarget(G.trackDef.id)}`, W - 232, H - 50, 15, '#bfe8ff', 'left', 600);
-  text(ctx, `circuits ${G.save.unlocked}/6 · feats ${(G.save.feats || []).length}/18 · upg ${upgradeLevel(G.save,'engine')}/${upgradeLevel(G.save,'tires')}/${upgradeLevel(G.save,'item')}`, W - 232, H - 28, 14.5, '#bfe8ff', 'left', 600);
+  text(ctx, `${G.save.unlocked}/6 sirkuit · ${(G.save.feats || []).length}/18 feats · upg ${upgradeLevel(G.save,'engine')}/${upgradeLevel(G.save,'tires')}/${upgradeLevel(G.save,'item')}`, W - 232, H - 28, 13, '#bfe8ff', 'left', 600);
   if (G.cup) text(ctx, `🏆 CUP ${G.cup.race}/3 · PTS ${G.cup.points.YOU || 0}`, W - 28, H - 100, 13, '#f15bb5', 'right', 900);
 
   drawStandings(ctx, G);
@@ -112,7 +112,7 @@ function drawStandings(ctx, G) {
   panel(ctx, W - 210, 76, 196, 78 + rows.length * 21);
   text(ctx, 'STANDINGS', W - 196, 92, 12, '#ffd166');
   const fest = festivalForLap(G.player.lap);
-  text(ctx, `${fest.icon} ${fest.label}`, W - 28, 92, 10.5, '#7ec8e3', 'right', 800);
+  text(ctx, fest.label, W - 28, 92, 10, '#7ec8e3', 'right', 800);
   rows.forEach((r, i) => {
     const y = 114 + i * 21;
     const gap = (order[0].dist - r.dist) / MAX_SPEED;
@@ -133,7 +133,7 @@ function drawStandings(ctx, G) {
 function drawMinimap(ctx, G) {
   const cx = 92, cy = 208, rx = 66, ry = 42;
   panel(ctx, 14, 142, 156, 132, 12);
-  text(ctx, '🗺 ' + G.trackDef.name.toUpperCase(), cx, 158, 11, '#ffd166', 'center', 800);
+  text(ctx, G.trackDef.name.toUpperCase(), cx, 158, 11, '#ffd166', 'center', 800);
   ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 7;
   ctx.beginPath(); ctx.ellipse(cx, cy + 8, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = '#2b2350'; ctx.lineWidth = 4;
@@ -185,7 +185,7 @@ export function drawTitle(ctx, G) {
   ctx.fillStyle = 'rgba(10,6,32,0.42)'; ctx.fillRect(0, 0, W, H);
   text(ctx, 'PASAR MALAM GRAND PRIX', W / 2, 52, 52, '#ffd166', 'center', 900);
   text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 6 Circuits · 18 Feats · Championship · Bengkel', W / 2, 92, 20, '#bfe8ff', 'center');
-  text(ctx, `◆ JADWAL PASAR: shortcut LAP 2 · lantern LAP 3 · 🛠 pit · 🏮 lampion=koin · 🎯 ${G.mission ? G.mission.label + ' ' + G.mission.goal + '×' : ''}`,
+  text(ctx, `◆ JADWAL PASAR: shortcut LAP 2 · 🐉 dragon LAP 3 · 🛠 pit · 🏮 lampion=koin · 🎯 ${G.mission ? G.mission.label + ' ' + G.mission.goal + '×' : ''}`,
     W / 2, 120, 16, '#06d6a0', 'center');
 
   TRACKS.forEach((t, i) => {

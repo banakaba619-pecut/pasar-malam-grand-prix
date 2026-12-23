@@ -6,7 +6,7 @@ const blank = () => ({ stamps: [], bestLap: {}, wins: 0, podiums: 0, races: 0, u
 
 // 18 licence feats — earned in play, shown on the licence chip.
 export const FEATS = [
-  ['drift', '💨 Drift Boost'], ['shortcut', '★ Market Alley'], ['lantern', '🏮 Lantern Boost'],
+  ['drift', '💨 Drift Boost'], ['shortcut', '★ Market Alley'], ['lantern', '🐉 Dragon Boost'],
   ['item', '🎁 Item Hunter'], ['overtake', '⬆ Overtaker'], ['top3', '🎉 Podium'],
   ['win', '🏆 Grand Prix Win'], ['unlock', '🔓 New Circuit'], ['ghost', '👻 Ghost Beaten'],
   ['final', '🏁 Final Lap'], ['comeback', '◎ Gong Comeback'], ['clean', '✨ Clean Race'],

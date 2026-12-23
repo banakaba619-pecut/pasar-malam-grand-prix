@@ -5,7 +5,7 @@
 export function festivalForLap(lap) {
   if (lap <= 1) return { icon: '🎪', label: 'PASAR BUKA', hint: 'gate closed — learn the line' };
   if (lap === 2) return { icon: '🎆', label: 'KEMBANG API', hint: 'shortcut alley open, right lane' };
-  return { icon: '🪁', label: 'ANGIN LAYANGAN', hint: 'crosswind pushes you — lantern boost gate' };
+  return { icon: '🐉', label: 'GERBANG NAGA', hint: 'dragon wakes — boost gate + kite crosswind' };
 }
 
 // Crosswind strength on the final lap (0 on laps 1-2).
@@ -41,7 +41,7 @@ export function commentary(G) {
   const order = [...G.ais, p].sort((a, b) => b.dist - a.dist);
   const leader = order[0];
   const fest = festivalForLap(p.lap);
-  if (p.lap >= 3) return `🎙 FINAL LAP! ${leader.isPlayer ? 'YOU lead' : leader.name + ' leads'} — kejar gerbang lentera!`;
+  if (p.lap >= 3) return `🎙 FINAL LAP! ${leader.isPlayer ? 'YOU lead' : leader.name + ' leads'} — kejar gerbang naga! 🐉`;
   if (p.lap === 2) return `🎙 Kembang api! Shortcut kanan terbuka — P${p.pos} mengejar ${leader.isPlayer ? 'di depan' : leader.name}!`;
   return `🎙 Pasar dibuka! ${leader.isPlayer ? 'YOU memimpin' : leader.name + ' memimpin'} — shortcut buka lap 2!`;
 }

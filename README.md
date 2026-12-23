@@ -18,7 +18,7 @@ from the first second — never random:
 
 - **Lap 1** — gate closed (hit it and you slow down)
 - **Lap 2** — shortcut open in the right lane: cut the market alley
-- **Lap 3** — lantern boost gate in the right lane
+- **Lap 3** — the dragon gate wakes: a serpent arch over the road, eyes glowing, fire breath — its boost lane is in the right lane
 
 The forecast panel always shows what is next and the exact countdown
 to the gate, so you plan your racing line a lap ahead.
@@ -43,7 +43,7 @@ hot-air balloon and the market train cross the sky while you race. A pit-pasar
 lane (left, 30% into every lap) swaps your item and sends you out
 boosted, and every race names a rival you duel for position. Live standings
 with exact gaps, a minimap with every kart, a best-lap ghost kart,
-festival events per lap (fireworks lap 2, kite crosswind lap 3) and
+festival events per lap (fireworks lap 2, the waking dragon gate + kite crosswind lap 3), painterly dusk layers over three mountain depths and
 live race commentary keep the whole story readable in one frame.
 
 ## Controls
@@ -69,6 +69,6 @@ One job per file under `game/src/`: `config.js` (circuits, karts,
 items), `track.js` (road building + gate schedule), `karts.js` (AI +
 kart art), `items.js` (the 9 power-ups), `render.js` (sky, road,
 sprites), `hud.js` (counter, forecast, standings, minimap, licence, podium),
-`events.js` (festival laps, commentary, ghost pace), `garage.js`
+`events.js` (festival laps, commentary, ghost pace), `festival.js` (painterly dusk, dragon gate, boost feel), `garage.js`
 (bengkel upgrades, medals, daily mission), `audio.js`,
 `save.js`, and a lean `main.js` race loop.
