@@ -241,10 +241,11 @@ export function renderRace(ctx, G) {
       const kw = Math.min(300, scale * 720 * (W / 2));
       if (kw < 5 || sy > seg.clip + kw) continue;
       drawKart(ctx, sx, sy, kw, ai.color, {
-        flame: ai.boost > 0 ? 1 : 0, shield: ai.shield,
-        spinA: ai.spin > 0 ? G.time : 0,
+        flame: ai.boost > 0 ? 1.2 : 0, shield: ai.shield, time: G.time,
+        spinA: ai.spin > 0 ? G.time : 0, number: ai.pos,
         bounce: Math.sin(G.time * 18 + ai.wobble) * kw * 0.012,
-        label: kw > 58 && kw < 190 ? `${ai.pos} ${ai.name}` : null,
+        label: kw > 52 && kw < 230 ? `${ai.pos} ${ai.name}` : null,
+        labelColor: ai.color.color,
       });
     }
   }

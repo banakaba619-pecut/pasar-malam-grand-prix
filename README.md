@@ -45,6 +45,9 @@ boosted, and every race names a rival you duel for position. Live standings
 with exact gaps, a minimap with every kart, a best-lap ghost kart,
 festival events per lap (fireworks lap 2, the waking dragon gate + kite crosswind lap 3), painterly dusk layers over three mountain depths and
 live race commentary keep the whole story readable in one frame.
+Rival karts carry readable number plates and name tags, and item effects
+read at screenshot scale: payung shield domes with ribs, petasan stun
+stars orbiting a spinning rival, and sambal boost flames.
 
 ## Controls
 

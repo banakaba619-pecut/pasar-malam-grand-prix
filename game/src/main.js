@@ -413,11 +413,14 @@ function stageShot(name) {
   if (name === 'cover') {
     // Lap 2, P4, shortcut gate ahead on the right, sambal in the tray.
     p.lap = 2; p.z = G.track.gateZ - 7200; p.x = 0.18;
-    p.dist = len + p.z; p.speed = MAX_SPEED * 0.88; p.steerVis = 0.35;
+    p.dist = len + p.z; p.speed = MAX_SPEED * 0.88; p.steerVis = 0.35; p.boost = 2;
     G.raceTime = 18.6 * (p.dist + 6500) / len; G.state = 'race'; G.time = 12.3;
     G.held = { id: 'sambal', icon: '🌶', label: 'SAMBAL BOOST', hint: 'fire boost 2.5s' };
-    G.ais.forEach((ai, i) => place(ai, [4200, 2600, 1300, -1500, -2800, -4200, -5800, -7600, -9500, -11500, -13800][i],
-      [-0.4, 0.35, -0.1, 0.5, -0.55, 0.15, -0.3, 0.6, -0.65, 0.25, -0.45][i]));
+    // Overtake drama around the hero: Rara spins from a petasan just
+    // ahead-left, Bimo's payung shield is up ahead-right, Joko closes in.
+    G.ais.forEach((ai, i) => place(ai, [3400, 1900, 1150, -1100, -2600, -4200, -5800, -7600, -9500, -11500, -13800][i],
+      [-0.35, 0.55, -0.58, 0.62, -0.55, 0.15, -0.3, 0.6, -0.65, 0.25, -0.45][i]));
+    G.ais[1].shield = 6; G.ais[2].spin = 1.4; G.ais[0].boost = 1;
     G.pickups = [{ lap: 2, z: G.track.gateZ - 3400, x: 0.55, taken: false },
       { lap: 2, z: G.track.gateZ - 9800, x: -0.5, taken: false }];
     G.banner('★ SHORTCUT OPEN — RIGHT LANE!', '#06d6a0');
@@ -428,8 +431,9 @@ function stageShot(name) {
     p.drift = 1; p.driftCharge = 1.25; p.shield = 6;
     G.raceTime = 18.6 * (p.dist - 4500) / len; G.state = 'race'; G.time = 30.7;
     G.held = { id: 'petasan', icon: '✦', label: 'PETASAN STUN', hint: 'spins kart ahead' };
-    G.ais.forEach((ai, i) => place(ai, [2100, -1700, -3300, -5200, -7000, -9000, -11200, -13500, -16000, -18800, -22000][i],
-      [0.2, -0.5, 0.45, -0.2, 0.6, -0.6, 0.1, -0.35, 0.55, -0.15, 0.3][i]));
+    G.ais.forEach((ai, i) => place(ai, [1750, -1400, -3000, -5200, -7000, -9000, -11200, -13500, -16000, -18800, -22000][i],
+      [0.34, -0.62, 0.45, -0.2, 0.6, -0.6, 0.1, -0.35, 0.55, -0.15, 0.3][i]));
+    G.ais[0].shield = 6; G.ais[1].spin = 1.4;
     G.banner('🐉 FINAL LAP — GERBANG NAGA TERBUKA!', '#ffd166');
   } else if (name === 'garage') {
     G.state = 'garage'; G.time = 12.3;
