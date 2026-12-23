@@ -1,4 +1,4 @@
-// Pasar Malam Grand Prix — 12 karts, 3 laps, 9 power-ups, 3 circuits.
+// Pasar Malam Grand Prix — 12 karts, 3 laps, 9 power-ups, 3 circuits, 12 feats.
 // Race loop, player physics (drift→boost), collisions, the scheduled
 // JADWAL PASAR gate, laps/positions and the finish. Preview first,
 // always: this file only plays the game.
@@ -9,7 +9,8 @@ import { makeRacers, updateAI } from './karts.js';
 import { drawItem, useItem } from './items.js';
 import { renderRace } from './render.js';
 import { drawHUD, drawTitle, drawResults } from './hud.js';
-import { loadSave, recordRace } from './save.js';
+import { loadSave, recordRace, awardFeat } from './save.js';
+import { crosswind, ghostGap } from './events.js';
 import { initAudio, updateAudio, sfx, toggleMute, isMuted } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -129,13 +130,13 @@ function updatePlayer(dt) {
   } else {
     if (p.drift && p.driftCharge >= 0.55) {
       p.boost = Math.max(p.boost, 0.7 + p.driftCharge * 0.8);
-      G.banner('💨 DRIFT BOOST!', '#00bbf9'); sfx.boost();
+      G.banner('💨 DRIFT BOOST!', '#00bbf9'); sfx.boost(); feat('drift');
     }
     p.drift = 0; p.driftCharge = Math.max(0, p.driftCharge - dt * 2.5);
   }
 
   const dx = dt * 2.1 * speedRatio * (p.drift ? 1.55 : 1);
-  p.x += steerIn * dx;
+  p.x += steerIn * dx + crosswind(G) * dt * speedRatio; // lap-3 kite wind
   p.x -= seg.curve * speedRatio * dt * 0.32; // centrifugal push
   if (Math.abs(steerIn) < 0.05) p.x -= p.x * dt * 0.55; // gentle racing-line assist
   p.x = clamp(p.x, -2.1, 2.1);
@@ -151,6 +152,7 @@ function updatePlayer(dt) {
     G.lapStart = G.raceTime;
     p.lap += 1;
     if (p.lap > LAPS) return finishRace();
+    if (p.lap === LAPS) feat('final');
     G.banner(p.lap === LAPS ? '🏁 FINAL LAP — LANTERN BOOST GATE OPEN!' : `LAP ${p.lap} — SHORTCUT GATE OPEN (RIGHT LANE)`, '#ffd166');
     sfx.lap();
   }
@@ -168,10 +170,10 @@ function checkGate(prevZ, newZ) {
   if (gate.mode === 'shortcut' && inLane) {
     p.z += 9000; // the market alley cuts the corner
     p.boost = Math.max(p.boost, 1.4);
-    G.banner('★ SHORTCUT! MARKET ALLEY!', '#06d6a0'); sfx.gate();
+    G.banner('★ SHORTCUT! MARKET ALLEY!', '#06d6a0'); sfx.gate(); feat('shortcut');
   } else if (gate.mode === 'boost' && inLane) {
     p.boost = Math.max(p.boost, 2.4);
-    G.banner('🏮 LANTERN BOOST!', '#ffd166'); sfx.gate();
+    G.banner('🏮 LANTERN BOOST!', '#ffd166'); sfx.gate(); feat('lantern');
   } else if (gate.mode === 'closed' && inLane) {
     p.speed *= 0.45;
     G.banner('★ GATE CLOSED — OPENS LAP 2!', '#ff9e9e'); sfx.hit();
@@ -188,7 +190,7 @@ function checkPickupsAndHits(dt) {
       if (ahead === 0 && !overlap(p.x, 0.55, box.x, 0.5)) continue;
       box.taken = G.time + 9;
       G.held = drawItem(p.pos, rand);
-      G.banner(`${G.held.icon} ${G.held.label} — press E`, '#ffd166');
+      G.banner(`${G.held.icon} ${G.held.label} — press E`, '#ffd166'); feat('item');
       sfx.pickup();
     }
     for (const pad of seg.pads) {
@@ -215,7 +217,7 @@ function checkPickupsAndHits(dt) {
     if (hz.kind === 'banana') {
       if (hitKart(p) && p.ghost <= 0 && p.spin <= 0) {
         if (p.shield > 0) { p.shield = 0; G.banner('☂ SHIELD BLOCKED THE BANANA!', '#7ec8e3'); }
-        else { p.spin = 1.5; G.banner('🍌 PISANG! YOU SPIN', '#ff9e9e'); sfx.hit(); }
+        else { p.spin = 1.5; G.spunOnce = true; G.banner('🍌 PISANG! YOU SPIN', '#ff9e9e'); sfx.hit(); }
         hz.ttl = 0;
       }
       for (const ai of G.ais) {
@@ -232,9 +234,16 @@ function checkPickupsAndHits(dt) {
   G.hazards = G.hazards.filter((h) => h.ttl > 0);
 }
 
+function feat(id) {
+  const label = awardFeat(G.save, id);
+  if (label) setTimeout(() => G.banner(`🏅 FEAT: ${label} (${G.save.feats.length}/12)`, '#ffd166'), 900);
+}
+
 function finishRace() {
   updatePositions();
   G.state = 'results';
+  if (ghostGap(G) < 0) awardFeat(G.save, 'ghost');
+  if (G.player.spin <= 0 && !G.spunOnce) awardFeat(G.save, 'clean');
   const before = G.save.unlocked;
   G.newStamp = recordRace(G.save, G.trackDef, G.player.pos, G.bestLap);
   if (G.save.unlocked > before) G.unlockedNow = TRACKS[G.save.unlocked - 1].name;
@@ -255,8 +264,10 @@ function update(dt) {
   G.raceTime += dt;
   updatePlayer(dt);
   if (G.state !== 'race') return; // finished inside updatePlayer
+  const prevPos = G.player.pos;
   for (const ai of G.ais) updateAI(G, ai, dt, rand);
   updatePositions();
+  if (G.player.pos < prevPos) feat('overtake');
   // Gate countdown for the forecast panel.
   const p = G.player, len = G.track.length;
   let toGate = G.track.gateZ - p.z;
@@ -287,11 +298,17 @@ function stageShot(name) {
     ai.z = ai.dist - (ai.lap - 1) * len;
     ai.x = x; ai.speed = MAX_SPEED * 0.82;
   };
+  if (name === 'cover' || name === 'action') {
+    G.save = { ...G.save, stamps: [{ track: 'Pasar Malam', pos: 2 }, { track: 'Pasar Malam', pos: 1 }],
+      wins: 1, podiums: 2, races: 3, unlocked: 2,
+      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3'],
+      bestLap: { ...G.save.bestLap, [G.trackDef.id]: 18.6 } };
+  }
   if (name === 'cover') {
     // Lap 2, P4, shortcut gate ahead on the right, sambal in the tray.
     p.lap = 2; p.z = G.track.gateZ - 7200; p.x = 0.18;
     p.dist = len + p.z; p.speed = MAX_SPEED * 0.88; p.steerVis = 0.35;
-    G.raceTime = 31.4; G.state = 'race'; G.time = 12.3;
+    G.raceTime = 18.6 * (p.dist + 6500) / len; G.state = 'race'; G.time = 12.3;
     G.held = { id: 'sambal', icon: '🌶', label: 'SAMBAL BOOST', hint: 'fire boost 2.5s' };
     G.ais.forEach((ai, i) => place(ai, [4200, 2600, 1300, -1500, -2800, -4200, -5800, -7600, -9500, -11500, -13800][i],
       [-0.4, 0.35, -0.1, 0.5, -0.55, 0.15, -0.3, 0.6, -0.65, 0.25, -0.45][i]));
@@ -301,7 +318,7 @@ function stageShot(name) {
     p.lap = 3; p.z = len * 0.34; p.x = -0.3;
     p.dist = 2 * len + p.z; p.speed = MAX_SPEED * 0.94; p.steerVis = -0.8;
     p.drift = 1; p.driftCharge = 1.25; p.shield = 6;
-    G.raceTime = 44.8; G.state = 'race'; G.time = 30.7;
+    G.raceTime = 18.6 * (p.dist - 4500) / len; G.state = 'race'; G.time = 30.7;
     G.held = { id: 'petasan', icon: '✦', label: 'PETASAN STUN', hint: 'spins kart ahead' };
     G.ais.forEach((ai, i) => place(ai, [2100, -1700, -3300, -5200, -7000, -9000, -11200, -13500, -16000, -18800, -22000][i],
       [0.2, -0.5, 0.45, -0.2, 0.6, -0.6, 0.1, -0.35, 0.55, -0.15, 0.3][i]));

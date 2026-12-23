@@ -1,4 +1,4 @@
-# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups
+# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups, 3 Circuits, 12 Feats
 
 [![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/banakaba619-pecut/pasar-malam-grand-prix/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
@@ -32,8 +32,11 @@ Position-weighted, so the back of the field gets the comeback tools:
 Plus drift-to-boost (hold Shift while steering, release for fire),
 boost pads, rubber-banding AI with its own items, a live
 LAP/POS counter, a 12-kart progress strip with the gate marked, and a
-saved racing licence: podium stamps, best laps, wins and circuit
-unlocks persist in localStorage.
+saved racing licence: podium stamps, best laps, wins, circuit
+unlocks and 12 licence feats persist in localStorage. Live standings
+with exact gaps, a minimap with every kart, a best-lap ghost kart,
+festival events per lap (fireworks lap 2, kite crosswind lap 3) and
+live race commentary keep the whole story readable in one frame.
 
 ## Controls
 
@@ -57,5 +60,6 @@ is drawn in code and every sound is procedural WebAudio.
 One job per file under `game/src/`: `config.js` (circuits, karts,
 items), `track.js` (road building + gate schedule), `karts.js` (AI +
 kart art), `items.js` (the 9 power-ups), `render.js` (sky, road,
-sprites), `hud.js` (counter, forecast, licence, podium), `audio.js`,
+sprites), `hud.js` (counter, forecast, standings, minimap, licence, podium),
+`events.js` (festival laps, commentary, ghost pace), `audio.js`,
 `save.js`, and a lean `main.js` race loop.

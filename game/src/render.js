@@ -4,6 +4,7 @@
 import { W, H, SEG_LEN, ROAD_W, CAM_H, CAM_DEPTH, DRAW_DIST, clamp } from './config.js';
 import { drawKart } from './karts.js';
 import { gateState } from './track.js';
+import { ghostGap } from './events.js';
 
 const SPRITE_W = { tent: 1450, stall: 1150, lantern: 340, boat: 1650, palm: 850, tea: 1150 };
 
@@ -26,6 +27,7 @@ export function drawSky(ctx, G) {
   if (t.id === 'pasar') { ctx.fillStyle = t.sky[0]; ctx.beginPath(); ctx.arc(mx + 14, my - 8, 26, 0, Math.PI * 2); ctx.fill(); }
   // ferris wheel silhouette with lit cabins, parallax against the sky
   drawFerris(ctx, W * 0.16 - G.skyShift * 0.7, H * 0.47, 118, G.time);
+  if (G.player && G.player.lap >= 2 && t.id === 'pasar') drawFireworks(ctx, G);
   // hills
   ctx.fillStyle = t.hill;
   ctx.beginPath(); ctx.moveTo(0, H * 0.52);
@@ -199,6 +201,7 @@ export function renderRace(ctx, G) {
   }
 
   if (G.state === 'title' || G.state === 'results') return;
+  drawGhostKart(ctx, G);
   // Player kart, big in the foreground.
   const speedRatio = clamp(p.speed / (SEG_LEN * 62), 0, 1.4);
   const bounce = Math.sin(G.time * 22) * 2.2 * speedRatio;
@@ -209,6 +212,39 @@ export function renderRace(ctx, G) {
   });
   if (p.draft > 0) drawKite(ctx, G);
   if (p.boost > 0 || p.surge > 0) drawSpeedLines(ctx, G);
+}
+
+// Best-lap ghost: translucent kart at its true pace gap.
+function drawGhostKart(ctx, G) {
+  const gap = ghostGap(G);
+  if (Math.abs(gap) > 14000 || G.state !== 'race') return;
+  const ahead = gap >= 0;
+  const t = clamp(Math.abs(gap) / 14000, 0, 1);
+  const kw = 190 - t * 120;
+  const gx = W / 2 + Math.sin(G.raceTime * 0.7) * 90 + (ahead ? 150 : -170);
+  const gy = H - 96 - t * 200;
+  ctx.save(); ctx.globalAlpha = 0.5;
+  drawKart(ctx, gx, gy, kw, { color: '#bfe8ff', trim: '#ffffff', helmet: '#e8f6ff' },
+    { ghost: 1, label: `👻 GHOST ${ahead ? '+' : ''}${(gap / 12400).toFixed(1)}s` });
+  ctx.restore();
+}
+
+function drawFireworks(ctx, G) {
+  const cols = ['#ffd166', '#ef476f', '#06d6a0', '#00bbf9', '#f15bb5'];
+  for (let b = 0; b < 3; b++) {
+    const cycle = (G.time * 0.45 + b * 0.37) % 1;
+    const cx = W * (0.3 + b * 0.24) + Math.sin(b * 9) * 40, cy = H * (0.16 + (b % 2) * 0.07);
+    const r = cycle * 74;
+    ctx.save(); ctx.globalAlpha = 1 - cycle;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      ctx.fillStyle = cols[(i + b) % cols.length];
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.82 + cycle * cycle * 26, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 }
 
 function drawDriftSmoke(ctx, G) {

@@ -1,7 +1,8 @@
 // HUD and screens: LAP/POS counter, JADWAL PASAR forecast, item tray,
 // race-progress strip with all 12 karts, licence chip, title & podium.
 
-import { W, H, LAPS, TRACKS, ITEMS, fmtTime, clamp } from './config.js';
+import { W, H, LAPS, TRACKS, ITEMS, MAX_SPEED, fmtTime, clamp } from './config.js';
+import { commentary, festivalForLap, ghostGap } from './events.js';
 import { forecastText, gateState } from './track.js';
 import { drawKart } from './karts.js';
 
@@ -66,8 +67,13 @@ export function drawHUD(ctx, G) {
   text(ctx, `★ stamps ${G.save.stamps.length}   wins ${G.save.wins}`, W - 232, H - 74, 16, '#ffffff');
   const best = G.save.bestLap[G.trackDef.id];
   text(ctx, `best lap ${fmtTime(best)}`, W - 232, H - 50, 15, '#bfe8ff', 'left', 600);
-  text(ctx, `circuits open ${G.save.unlocked}/3`, W - 232, H - 28, 15, '#bfe8ff', 'left', 600);
+  text(ctx, `circuits ${G.save.unlocked}/3 · 🏅 feats ${(G.save.feats || []).length}/12`, W - 232, H - 28, 15, '#bfe8ff', 'left', 600);
 
+  drawStandings(ctx, G);
+  drawMinimap(ctx, G);
+  // Live commentary bar — the race story in one readable line.
+  panel(ctx, W / 2 - 202, H - 116, 404, 34, 10);
+  text(ctx, commentary(G), W / 2, H - 99, 12.5, '#ffe9b0', 'center', 700);
   drawProgress(ctx, G);
   if (G.bannerText && G.time < G.bannerUntil) {
     ctx.save();
@@ -85,6 +91,51 @@ export function drawHUD(ctx, G) {
   if (G.paused) {
     ctx.fillStyle = 'rgba(10,8,30,0.55)'; ctx.fillRect(0, 0, W, H);
     text(ctx, 'PAUSED — P to resume', W / 2, H / 2, 36, '#ffffff', 'center', 900);
+  }
+}
+
+// Live standings: top 5 + you, with exact gaps in seconds.
+function drawStandings(ctx, G) {
+  const order = [...G.ais, G.player].sort((a, b) => b.dist - a.dist);
+  const rows = order.slice(0, 5);
+  if (!rows.includes(G.player)) rows.push(G.player);
+  panel(ctx, W - 210, 76, 196, 56 + rows.length * 21);
+  text(ctx, 'STANDINGS', W - 196, 92, 12, '#ffd166');
+  const fest = festivalForLap(G.player.lap);
+  text(ctx, `${fest.icon} ${fest.label}`, W - 28, 92, 10.5, '#7ec8e3', 'right', 800);
+  rows.forEach((r, i) => {
+    const y = 114 + i * 21;
+    const gap = (order[0].dist - r.dist) / MAX_SPEED;
+    ctx.fillStyle = r.color.color;
+    ctx.beginPath(); ctx.arc(W - 194, y, 6, 0, Math.PI * 2); ctx.fill();
+    text(ctx, `${r.pos} ${r.isPlayer ? 'YOU' : r.name}`, W - 182, y, 14,
+      r.isPlayer ? '#ffd166' : '#ffffff', 'left', r.isPlayer ? 900 : 600);
+    text(ctx, i === 0 ? 'LEADER' : `+${gap.toFixed(1)}s`, W - 28, y, 12.5, '#bfe8ff', 'right', 600);
+  });
+  const gg = ghostGap(G) / MAX_SPEED;
+  text(ctx, `👻 GHOST ${gg >= 0 ? '+' : ''}${gg.toFixed(1)}s`, W - 196, 120 + rows.length * 21, 12.5,
+    gg >= 0 ? '#ff9eb5' : '#06d6a0');
+}
+
+// Minimap: oval circuit, every kart a dot, gate marked.
+function drawMinimap(ctx, G) {
+  const cx = 92, cy = 208, rx = 66, ry = 42;
+  panel(ctx, 14, 142, 156, 132, 12);
+  text(ctx, '🗺 ' + G.trackDef.name.toUpperCase(), cx, 158, 11, '#ffd166', 'center', 800);
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 8, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#2b2350'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 8, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  const gateA = (G.track.gateZ / G.track.length) * Math.PI * 2 - Math.PI / 2;
+  text(ctx, '★', cx + Math.cos(gateA) * rx, cy + 8 + Math.sin(gateA) * ry, 15, '#ffd166', 'center', 900);
+  for (const r of [...G.ais, G.player]) {
+    const a = (((r.dist % G.track.length) / G.track.length) * Math.PI * 2) - Math.PI / 2;
+    ctx.fillStyle = r.color.color;
+    ctx.strokeStyle = r.isPlayer ? '#ffffff' : 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = r.isPlayer ? 2.5 : 1;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * rx, cy + 8 + Math.sin(a) * ry, r.isPlayer ? 6 : 4, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
   }
 }
 
@@ -116,7 +167,7 @@ export function drawTitle(ctx, G) {
   ctx.fillStyle = 'rgba(10,6,32,0.42)'; ctx.fillRect(0, 0, W, H);
   text(ctx, 'PASAR MALAM', W / 2, 74, 64, '#ffd166', 'center', 900);
   text(ctx, 'GRAND PRIX', W / 2, 128, 64, '#ffffff', 'center', 900);
-  text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 3 Circuits', W / 2, 168, 23, '#bfe8ff', 'center');
+  text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 3 Circuits · 12 Feats', W / 2, 168, 23, '#bfe8ff', 'center');
   text(ctx, '◆ JADWAL PASAR: shortcut gate opens LAP 2, lantern boost LAP 3 — plan your line!',
     W / 2, 198, 17, '#06d6a0', 'center');
 
@@ -144,7 +195,7 @@ export function drawTitle(ctx, G) {
 
   panel(ctx, 92, 420, W - 184, 92);
   text(ctx, '🏅 LICENCE', 112, 440, 15, '#ffd166');
-  text(ctx, `stamps ${G.save.stamps.length} · wins ${G.save.wins} · podiums ${G.save.podiums} · races ${G.save.races}`,
+  text(ctx, `stamps ${G.save.stamps.length} · wins ${G.save.wins} · podiums ${G.save.podiums} · races ${G.save.races} · 🏅 feats ${(G.save.feats || []).length}/12`,
     112, 464, 17, '#ffffff', 'left', 600);
   G.save.stamps.slice(-6).forEach((s, i) => {
     const x = 112 + i * 126;

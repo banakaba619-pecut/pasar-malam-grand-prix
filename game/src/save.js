@@ -2,7 +2,22 @@
 // and which of the 3 circuits are unlocked. localStorage, offline.
 
 const KEY = 'pasar-malam-grand-prix-v1';
-const blank = () => ({ stamps: [], bestLap: {}, wins: 0, podiums: 0, races: 0, unlocked: 1 });
+const blank = () => ({ stamps: [], bestLap: {}, wins: 0, podiums: 0, races: 0, unlocked: 1, feats: [] });
+
+// 12 licence feats — earned in play, shown on the licence chip.
+export const FEATS = [
+  ['drift', '💨 Drift Boost'], ['shortcut', '★ Market Alley'], ['lantern', '🏮 Lantern Boost'],
+  ['item', '🎁 Item Hunter'], ['overtake', '⬆ Overtaker'], ['top3', '🎉 Podium'],
+  ['win', '🏆 Grand Prix Win'], ['unlock', '🔓 New Circuit'], ['ghost', '👻 Ghost Beaten'],
+  ['final', '🏁 Final Lap'], ['comeback', '◎ Gong Comeback'], ['clean', '✨ Clean Race'],
+];
+export function awardFeat(save, id) {
+  if (!save.feats) save.feats = [];
+  if (save.feats.includes(id)) return null;
+  save.feats.push(id); storeSave(save);
+  const f = FEATS.find(([k]) => k === id);
+  return f ? f[1] : id;
+}
 
 export function loadSave() {
   try {
@@ -22,13 +37,14 @@ export function recordRace(save, track, pos, bestLap) {
   if (bestLap && (!save.bestLap[track.id] || bestLap < save.bestLap[track.id]))
     save.bestLap[track.id] = bestLap;
   let stamp = null;
-  if (pos === 1) save.wins += 1;
+  if (pos === 1) { save.wins += 1; awardFeat(save, 'win'); }
+  if (pos <= 3) awardFeat(save, 'top3');
   if (pos <= 3) {
     save.podiums += 1;
     stamp = { track: track.name, pos, date: new Date().toISOString().slice(0, 10) };
     save.stamps.push(stamp);
     const idx = ['pasar', 'dermaga', 'kebun'].indexOf(track.id);
-    if (idx + 2 > save.unlocked) save.unlocked = Math.min(3, idx + 2);
+    if (idx + 2 > save.unlocked) { save.unlocked = Math.min(3, idx + 2); awardFeat(save, 'unlock'); }
   }
   storeSave(save);
   return stamp;
