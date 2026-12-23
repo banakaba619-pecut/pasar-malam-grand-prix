@@ -5,6 +5,7 @@ import { W, H, LAPS, TRACKS, ITEMS, MAX_SPEED, fmtTime, clamp } from './config.j
 import { commentary, festivalForLap, ghostGap, duelLine } from './events.js';
 import { forecastText, gateState } from './track.js';
 import { drawKart } from './karts.js';
+import { UPGRADES, upgradeLevel, medalFor, medalTarget } from './garage.js';
 
 function panel(ctx, x, y, w, h, r = 12) {
   ctx.fillStyle = 'rgba(14,10,38,0.78)';
@@ -64,14 +65,22 @@ export function drawHUD(ctx, G) {
   // Licence chip — saved progress, always visible.
   panel(ctx, W - 250, H - 118, 236, 104);
   text(ctx, '🏅 LICENCE', W - 232, H - 100, 14, '#ffd166');
-  text(ctx, `★ stamps ${G.save.stamps.length}   wins ${G.save.wins}`, W - 232, H - 74, 16, '#ffffff');
+  text(ctx, `★ stamps ${G.save.stamps.length}   wins ${G.save.wins}   🪙 ${G.save.coins || 0}`, W - 232, H - 74, 16, '#ffffff');
   const best = G.save.bestLap[G.trackDef.id];
-  text(ctx, `best lap ${fmtTime(best)}`, W - 232, H - 50, 15, '#bfe8ff', 'left', 600);
-  text(ctx, `circuits ${G.save.unlocked}/6 · 🏅 feats ${(G.save.feats || []).length}/15`, W - 232, H - 28, 15, '#bfe8ff', 'left', 600);
+  const medal = medalFor(G.trackDef.id, best);
+  text(ctx, `best lap ${fmtTime(best)} ${medal ? medal.icon + ' ' + medal.label : '· ' + medalTarget(G.trackDef.id)}`, W - 232, H - 50, 15, '#bfe8ff', 'left', 600);
+  text(ctx, `circuits ${G.save.unlocked}/6 · feats ${(G.save.feats || []).length}/18 · upg ${upgradeLevel(G.save,'engine')}/${upgradeLevel(G.save,'tires')}/${upgradeLevel(G.save,'item')}`, W - 232, H - 28, 14.5, '#bfe8ff', 'left', 600);
   if (G.cup) text(ctx, `🏆 CUP ${G.cup.race}/3 · PTS ${G.cup.points.YOU || 0}`, W - 28, H - 100, 13, '#f15bb5', 'right', 900);
 
   drawStandings(ctx, G);
   drawMinimap(ctx, G);
+  if (G.mission) {
+    const done = G.save.missionDone === G.mission.key;
+    panel(ctx, W - 210, 306, 196, 52);
+    text(ctx, '🎯 MISI HARIAN', W - 196, 322, 11.5, '#ffd166');
+    text(ctx, `${G.mission.icon} ${Math.min(G.missionCount, G.mission.goal)}/${G.mission.goal} · +${G.mission.reward}🪙${done ? ' ✓' : ''}`,
+      W - 196, 343, 15, done ? '#06d6a0' : '#ffffff', 'left', 800);
+  }
   // Live commentary bar — the race story in one readable line.
   panel(ctx, W / 2 - 202, H - 116, 404, 34, 10);
   text(ctx, commentary(G), W / 2, H - 99, 12.5, '#ffe9b0', 'center', 700);
@@ -175,8 +184,8 @@ export function drawTitle(ctx, G) {
   // Title over the live grid scene.
   ctx.fillStyle = 'rgba(10,6,32,0.42)'; ctx.fillRect(0, 0, W, H);
   text(ctx, 'PASAR MALAM GRAND PRIX', W / 2, 52, 52, '#ffd166', 'center', 900);
-  text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 6 Circuits · 15 Feats · 3-Race Championship', W / 2, 92, 21, '#bfe8ff', 'center');
-  text(ctx, '◆ JADWAL PASAR: shortcut LAP 2 · lantern LAP 3 · 🛠 pit-pasar left lane — plan your line!',
+  text(ctx, '12 Karts · 3 Laps · 9 Power-Ups · 6 Circuits · 18 Feats · Championship · Bengkel', W / 2, 92, 20, '#bfe8ff', 'center');
+  text(ctx, `◆ JADWAL PASAR: shortcut LAP 2 · lantern LAP 3 · 🛠 pit · 🏮 lampion=koin · 🎯 ${G.mission ? G.mission.label + ' ' + G.mission.goal + '×' : ''}`,
     W / 2, 120, 16, '#06d6a0', 'center');
 
   TRACKS.forEach((t, i) => {
@@ -189,7 +198,8 @@ export function drawTitle(ctx, G) {
     text(ctx, `${i + 1}. ${t.name}`, x + 124, y + 24, 19, sel ? '#1b1040' : '#ffd166', 'center', 900);
     text(ctx, t.sub, x + 124, y + 46, 13.5, sel ? '#4a1e6e' : '#bfe8ff', 'center', 600);
     const best = G.save.bestLap[t.id];
-    text(ctx, locked ? '🔒 podium to unlock' : `best lap ${fmtTime(best)}`,
+    const med = medalFor(t.id, best);
+    text(ctx, locked ? '🔒 podium to unlock' : `best lap ${fmtTime(best)}${med ? ' ' + med.icon : ''} · ${medalTarget(t.id)}`,
       x + 124, y + 66, 13.5, sel ? '#1b1040' : '#ffffff', 'center', 700);
   });
 
@@ -205,7 +215,7 @@ export function drawTitle(ctx, G) {
 
   panel(ctx, 92, 404, W - 184, 78);
   text(ctx, '🏅 LICENCE', 112, 422, 14, '#ffd166');
-  text(ctx, `stamps ${G.save.stamps.length} · wins ${G.save.wins} · podiums ${G.save.podiums} · races ${G.save.races} · circuits ${G.save.unlocked}/6 · 🏅 feats ${(G.save.feats || []).length}/15`,
+  text(ctx, `stamps ${G.save.stamps.length} · wins ${G.save.wins} · races ${G.save.races} · circuits ${G.save.unlocked}/6 · 🏅 feats ${(G.save.feats || []).length}/18 · 🪙 ${G.save.coins || 0} koin · 🔧 bengkel Lv${upgradeLevel(G.save,'engine')}/${upgradeLevel(G.save,'tires')}/${upgradeLevel(G.save,'item')}`,
     112, 444, 16, '#ffffff', 'left', 600);
   G.save.stamps.slice(-6).forEach((s, i) => {
     const x = 112 + i * 126;
@@ -221,12 +231,15 @@ export function drawTitle(ctx, G) {
   // Start buttons (also Enter / C / click)
   const by = H - 62;
   ctx.fillStyle = '#06d6a0';
-  ctx.beginPath(); ctx.roundRect(W / 2 - 320, by - 24, 300, 44, 14); ctx.fill();
-  text(ctx, '▶  START RACE  [Enter]', W / 2 - 170, by - 1, 20, '#073b2c', 'center', 900);
+  ctx.beginPath(); ctx.roundRect(W / 2 - 392, by - 24, 252, 44, 14); ctx.fill();
+  text(ctx, '▶ START RACE [Enter]', W / 2 - 266, by - 1, 19, '#073b2c', 'center', 900);
   ctx.fillStyle = '#f15bb5';
-  ctx.beginPath(); ctx.roundRect(W / 2 + 20, by - 24, 300, 44, 14); ctx.fill();
-  text(ctx, '🏆 CHAMPIONSHIP  [C]', W / 2 + 170, by - 1, 20, '#2b0a1e', 'center', 900);
-  text(ctx, 'auto-gas · A D / ← → steer · SHIFT drift→boost · E item · S brake · 1–6 circuit · P pause · M mute',
+  ctx.beginPath(); ctx.roundRect(W / 2 - 126, by - 24, 252, 44, 14); ctx.fill();
+  text(ctx, '🏆 CHAMPIONSHIP [C]', W / 2, by - 1, 19, '#2b0a1e', 'center', 900);
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath(); ctx.roundRect(W / 2 + 140, by - 24, 252, 44, 14); ctx.fill();
+  text(ctx, `🔧 BENGKEL [G] · 🪙${G.save.coins || 0}`, W / 2 + 266, by - 1, 19, '#4a2c00', 'center', 900);
+  text(ctx, 'auto-gas · A D steer · SHIFT drift→boost · E item · S brake · 1–6 circuit · C cup · G bengkel · P pause · M mute',
     W / 2, H - 16, 13.5, 'rgba(255,255,255,0.85)', 'center', 600);
 }
 
@@ -235,7 +248,7 @@ export function drawResults(ctx, G) {
   const p = G.player;
   text(ctx, p.pos === 1 ? '🏆 YOU WIN THE GRAND PRIX!' : p.pos <= 3 ? `🎉 PODIUM — P${p.pos} OF 12` : `FINISHED P${p.pos} OF 12`,
     W / 2, 66, 42, '#ffd166', 'center', 900);
-  text(ctx, `${G.trackDef.name} · time ${fmtTime(G.raceTime)} · best lap ${fmtTime(G.bestLap)}`,
+  text(ctx, `${G.trackDef.name} · time ${fmtTime(G.raceTime)} · best lap ${fmtTime(G.bestLap)} · 🪙 +${G.coinsEarned || 0} koin (saldo ${G.save.coins || 0})`,
     W / 2, 104, 20, '#bfe8ff', 'center', 600);
   // Podium blocks with the top-3 karts
   const order = [...G.ais, p].sort((a, b) => a.dist - b.dist).reverse();
@@ -276,4 +289,47 @@ export function drawResults(ctx, G) {
     text(ctx, `🔓 NEW CIRCUIT UNLOCKED: ${G.unlockedNow}`, W / 2, 540, 20, '#06d6a0', 'center', 900);
   text(ctx, G.cup && G.cup.race < 3 ? 'Enter = next championship race · T = title'
     : 'Enter = race again · T = title / change circuit', W / 2, 572, 17, '#ffffff', 'center', 600);
+}
+
+// Bengkel kart: three upgrade lines, price + effect before you buy.
+export function drawGarage(ctx, G) {
+  ctx.fillStyle = 'rgba(10,6,32,0.78)'; ctx.fillRect(0, 0, W, H);
+  text(ctx, '🔧 BENGKEL KART', W / 2, 58, 46, '#ffd166', 'center', 900);
+  text(ctx, `🪙 ${G.save.coins || 0} koin — menang balapan, kumpulkan 🏮 lampion, selesaikan 🎯 misi harian`,
+    W / 2, 98, 17, '#bfe8ff', 'center', 700);
+  UPGRADES.forEach((up, i) => {
+    const x = 92 + i * 272, y = 132, lv = upgradeLevel(G.save, up.id);
+    const maxed = lv >= 3, price = maxed ? null : up.prices[lv];
+    const afford = !maxed && (G.save.coins || 0) >= price;
+    panel(ctx, x, y, 248, 252, 16);
+    text(ctx, up.icon, x + 124, y + 52, 52, '#ffffff', 'center');
+    text(ctx, up.name, x + 124, y + 102, 20, '#ffd166', 'center', 900);
+    for (let d = 0; d < 3; d++) {
+      ctx.fillStyle = d < lv ? '#06d6a0' : 'rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.roundRect(x + 52 + d * 52, y + 122, 42, 13, 6); ctx.fill();
+    }
+    text(ctx, `Lv${lv}/3`, x + 124, y + 152, 16, '#ffffff', 'center', 900);
+    text(ctx, lv ? up.effect(lv) : 'belum dipasang', x + 124, y + 172, 13, '#bfe8ff', 'center', 600);
+    if (maxed) text(ctx, '★ MAX', x + 124, y + 196, 20, '#06d6a0', 'center', 900);
+    else {
+      text(ctx, `next: ${up.effect(lv + 1)}`, x + 124, y + 192, 12.5, '#ffe9b0', 'center', 700);
+      ctx.fillStyle = afford ? '#ffd166' : 'rgba(255,255,255,0.18)';
+      ctx.beginPath(); ctx.roundRect(x + 34, y + 202, 180, 38, 12); ctx.fill();
+      text(ctx, `[${i + 1}] BELI · 🪙${price}`, x + 124, y + 221, 18,
+        afford ? '#4a2c00' : '#8a8fb0', 'center', 900);
+    }
+  });
+  panel(ctx, 92, 398, W - 184, 82);
+  text(ctx, '🥇 MEDALI TIME-TRIAL', 112, 418, 14, '#ffd166');
+  text(ctx, TRACKS.map((t) => {
+    const m = medalFor(t.id, G.save.bestLap[t.id]);
+    return `${t.name.split(' ')[0]} ${m ? m.icon : '—'}`;
+  }).join('  '), 112, 442, 15.5, '#ffffff', 'left', 800);
+  text(ctx, G.mission ? `🎯 Misi hari ini: ${G.mission.icon} ${G.mission.label} ${G.mission.goal}× → +${G.mission.reward}🪙` : '',
+    112, 464, 14.5, '#f15bb5', 'left', 800);
+  if (G.bannerText && G.time < G.bannerUntil) {
+    panel(ctx, W / 2 - 320, 490, 640, 40, 12);
+    text(ctx, G.bannerText, W / 2, 510, 20, G.bannerColor || '#ffffff', 'center', 900);
+  }
+  text(ctx, '[1/2/3] beli upgrade · [G] kembali ke title', W / 2, H - 26, 16, '#ffffff', 'center', 700);
 }

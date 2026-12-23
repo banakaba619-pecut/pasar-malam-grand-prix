@@ -3,6 +3,7 @@
 
 import { ITEMS } from './config.js';
 import { sfx } from './audio.js';
+import { upgradeLevel } from './garage.js';
 
 export function drawItem(pos, rand) {
   const pool = ITEMS.filter((i) => pos >= i.from && pos <= i.to);
@@ -24,11 +25,12 @@ export function useItem(G) {
   if (!item || G.state !== 'race') return false;
   G.held = null;
   const p = G.player;
+  const bag = 1 + upgradeLevel(G.save, 'item') * 0.2; // TAS BELANJA: longer item boosts
   const ahead = G.ais.filter((a) => a.dist > p.dist).sort((a, b) => a.dist - b.dist)[0];
 
   switch (item.id) {
     case 'sambal':
-      p.boost = Math.max(p.boost, 2.5); G.banner('🌶 SAMBAL BOOST!', '#ff8c42'); sfx.boost(); break;
+      p.boost = Math.max(p.boost, 2.5 * bag); G.banner('🌶 SAMBAL BOOST!', '#ff8c42'); sfx.boost(); break;
     case 'payung':
       p.shield = 8; G.banner('☂ PAYUNG SHIELD UP', '#7ec8e3'); sfx.pickup(); break;
     case 'pisang':
@@ -46,12 +48,12 @@ export function useItem(G) {
       } else G.banner('✦ PETASAN — NO TARGET IN RANGE', '#cccccc');
       sfx.hit(); break;
     case 'layangan':
-      p.draft = 5; G.banner('🪁 LAYANGAN DRAFT — TAILWIND', '#00bbf9'); sfx.boost(); break;
+      p.draft = 5 * bag; G.banner('🪁 LAYANGAN DRAFT — TAILWIND', '#00bbf9'); sfx.boost(); break;
     case 'batik':
       p.ghost = 4; p.boost = Math.max(p.boost, 1.2);
       G.banner('◐ BATIK GHOST — INVISIBLE', '#c9a7eb'); sfx.pickup(); break;
     case 'gong':
-      p.boost = Math.max(p.boost, 4.5); p.surge = 4.5;
+      p.boost = Math.max(p.boost, 4.5 * bag); p.surge = 4.5 * bag;
       for (const a of G.ais) if (Math.abs(a.dist - p.dist) < 6000) a.slow = Math.max(a.slow, 1.2);
       G.banner('◎ GONG COMEBACK!!!', '#ffd166'); sfx.gong(); break;
   }

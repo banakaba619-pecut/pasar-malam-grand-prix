@@ -2,15 +2,16 @@
 // and which of the 6 circuits are unlocked. localStorage, offline.
 
 const KEY = 'pasar-malam-grand-prix-v1';
-const blank = () => ({ stamps: [], bestLap: {}, wins: 0, podiums: 0, races: 0, unlocked: 1, feats: [] });
+const blank = () => ({ stamps: [], bestLap: {}, wins: 0, podiums: 0, races: 0, unlocked: 1, feats: [], coins: 120, upgrades: {}, missionDone: '' });
 
-// 15 licence feats — earned in play, shown on the licence chip.
+// 18 licence feats — earned in play, shown on the licence chip.
 export const FEATS = [
   ['drift', '💨 Drift Boost'], ['shortcut', '★ Market Alley'], ['lantern', '🏮 Lantern Boost'],
   ['item', '🎁 Item Hunter'], ['overtake', '⬆ Overtaker'], ['top3', '🎉 Podium'],
   ['win', '🏆 Grand Prix Win'], ['unlock', '🔓 New Circuit'], ['ghost', '👻 Ghost Beaten'],
   ['final', '🏁 Final Lap'], ['comeback', '◎ Gong Comeback'], ['clean', '✨ Clean Race'],
   ['pit', '🛠 Pit Pasar'], ['duel', '🎯 Rival Duel Won'], ['cup', '🏆 Championship'],
+  ['medal', '🥇 Time-Trial Medal'], ['garage', '🔧 Bengkel Upgrade'], ['lanterns', '🏮 Lantern Collector'],
 ];
 export function awardFeat(save, id) {
   if (!save.feats) save.feats = [];
@@ -33,8 +34,10 @@ export function storeSave(save) {
 }
 
 // Record a finished race. Returns the stamp earned, or null.
+export const COIN_BY_POS = [70, 55, 45, 35, 30, 26, 22, 18, 15, 12, 10, 8];
 export function recordRace(save, track, pos, bestLap) {
   save.races += 1;
+  save.coins = (save.coins || 0) + (COIN_BY_POS[pos - 1] || 8);
   if (bestLap && (!save.bestLap[track.id] || bestLap < save.bestLap[track.id]))
     save.bestLap[track.id] = bestLap;
   let stamp = null;

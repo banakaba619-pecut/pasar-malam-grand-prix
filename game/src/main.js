@@ -1,5 +1,6 @@
 // Pasar Malam Grand Prix — 12 karts, 3 laps, 9 power-ups, 6 circuits,
-// 15 feats, 3-race championship, pit-pasar stops and a named rival duel.
+// 18 feats, 3-race championship, pit-pasar, rival duel, bengkel
+// upgrades, time-trial medals and a daily festival mission.
 // Race loop, player physics (drift→boost), collisions, the scheduled
 // JADWAL PASAR gate, laps/positions and the finish. Preview first,
 // always: this file only plays the game.
@@ -9,7 +10,9 @@ import { buildTrack, gateState } from './track.js';
 import { makeRacers, updateAI } from './karts.js';
 import { drawItem, useItem } from './items.js';
 import { renderRace } from './render.js';
-import { drawHUD, drawTitle, drawResults } from './hud.js';
+import { drawHUD, drawTitle, drawResults, drawGarage } from './hud.js';
+import { buyUpgrade, upgradeLevel, medalFor, dailyMission } from './garage.js';
+import { storeSave, COIN_BY_POS } from './save.js';
 import { loadSave, recordRace, awardFeat } from './save.js';
 import { crosswind, ghostGap, CUP_POINTS } from './events.js';
 import { initAudio, updateAudio, sfx, toggleMute, isMuted } from './audio.js';
@@ -35,6 +38,7 @@ const G = {
   bannerText: '', bannerColor: '#fff', bannerUntil: 0, itemFlash: 0,
   save: loadSave(), newStamp: null, unlockedNow: null, lastGateLap: 0,
   cup: null, rival: null, rivalBeaten: false, lastPitLap: 0, pitTimer: 0,
+  pickups: [], lanterns: 0, mission: dailyMission(), missionCount: 0, coinsEarned: 0,
   banner(msg, color) { this.bannerText = msg; this.bannerColor = color; this.bannerUntil = this.time + 2.4; },
 };
 
@@ -47,6 +51,12 @@ function setupRace(trackIdx) {
   G.held = null; G.hazards = []; G.raceTime = 0; G.lapStart = 0;
   G.bestLap = null; G.newStamp = null; G.unlockedNow = null; G.lastGateLap = 0;
   G.lastPitLap = 0; G.pitTimer = 0; G.rivalBeaten = false; G.spunOnce = false;
+  G.lanterns = 0; G.missionCount = 0; G.coinsEarned = 0; G.mission = dailyMission();
+  // Falling festival lanterns on the road: 8 per lap, collect for coins.
+  G.pickups = [];
+  for (let lap = 1; lap <= LAPS; lap++)
+    for (let i = 0; i < 8; i++)
+      G.pickups.push({ lap, z: G.track.length * ((i + 0.5) / 8), x: [-0.55, 0.1, 0.6, -0.2][(i + lap) % 4], taken: false });
   G.position = G.track.length - 966;
   updatePositions();
   // Duel rival: the kart starting just ahead of you, by name.
@@ -84,8 +94,15 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'm') G.banner(toggleMute() ? '🔇 MUTED' : '🔊 SOUND ON', '#fff');
   if (k === 'p' && (G.state === 'race' || G.state === 'countdown')) G.paused = !G.paused;
-  if (G.state === 'title') {
+  if (G.state === 'garage') {
+    if (['1', '2', '3'].includes(k)) {
+      const msg = buyUpgrade(G.save, Number(k) - 1, storeSave);
+      if (msg) { G.banner(msg, '#ffd166'); if (msg.includes('Lv')) { sfx.pickup(); feat('garage'); } }
+    }
+    if (k === 'g' || k === 't' || k === 'escape' || k === 'enter') { G.state = 'title'; setupRace(G.trackIdx); G.position = G.track.length - 5600; }
+  } else if (G.state === 'title') {
     if (['1', '2', '3', '4', '5', '6'].includes(k)) { G.cup = null; G.trackIdx = Number(k) - 1; setupRace(G.trackIdx); G.position = G.track.length - 5600; }
+    if (k === 'g') G.state = 'garage';
     if (k === 'c') startCup();
     if (k === 'enter' || k === ' ') { G.cup = null; startRace(); }
   } else if (G.state === 'race') {
@@ -108,7 +125,8 @@ canvas.addEventListener('mousemove', (e) => {
 });
 canvas.addEventListener('click', () => {
   initAudio();
-  if (G.state === 'title') startRace();
+  if (G.state === 'garage') { G.state = 'title'; setupRace(G.trackIdx); G.position = G.track.length - 5600; }
+  else if (G.state === 'title') startRace();
   else if (G.state === 'race') useItem(G);
   else if (G.state === 'results') startRace();
 });
@@ -127,7 +145,7 @@ function updatePlayer(dt) {
 
   const seg = G.track.segments[Math.floor(p.z / SEG_LEN) % G.track.segments.length];
   const speedRatio = p.speed / MAX_SPEED;
-  let maxNow = MAX_SPEED * (p.boost > 0 || p.surge > 0 ? 1.34 : p.draft > 0 ? 1.16 : 1);
+  let maxNow = MAX_SPEED * (1 + upgradeLevel(G.save, 'engine') * 0.03) * (p.boost > 0 || p.surge > 0 ? 1.34 : p.draft > 0 ? 1.16 : 1);
   if (Math.abs(p.x) > 1 && p.ghost <= 0) maxNow = Math.min(maxNow, MAX_SPEED * 0.55); // off-road rumble
 
   if (p.spin > 0) {
@@ -144,17 +162,17 @@ function updatePlayer(dt) {
   // Drift: hold Shift while steering fast, release for a boost.
   const wantDrift = (keys['shift']) && Math.abs(steerIn) > 0.3 && speedRatio > 0.45 && p.spin <= 0;
   if (wantDrift) {
-    p.drift = 1; p.driftCharge = Math.min(1.6, p.driftCharge + dt * 0.85);
+    p.drift = 1; p.driftCharge = Math.min(1.6, p.driftCharge + dt * 0.85 * (1 + upgradeLevel(G.save, 'tires') * 0.15));
     p.speed -= MAX_SPEED * 0.06 * dt;
   } else {
     if (p.drift && p.driftCharge >= 0.55) {
       p.boost = Math.max(p.boost, 0.7 + p.driftCharge * 0.8);
-      G.banner('💨 DRIFT BOOST!', '#00bbf9'); sfx.boost(); feat('drift');
+      G.banner('💨 DRIFT BOOST!', '#00bbf9'); sfx.boost(); feat('drift'); missionTick('drift');
     }
     p.drift = 0; p.driftCharge = Math.max(0, p.driftCharge - dt * 2.5);
   }
 
-  const dx = dt * 2.1 * speedRatio * (p.drift ? 1.55 : 1);
+  const dx = dt * 2.1 * (1 + upgradeLevel(G.save, 'tires') * 0.08) * speedRatio * (p.drift ? 1.55 : 1);
   p.x += steerIn * dx + crosswind(G) * dt * speedRatio; // lap-3 kite wind
   p.x -= seg.curve * speedRatio * dt * 0.32; // centrifugal push
   if (Math.abs(steerIn) < 0.05) p.x -= p.x * dt * 0.55; // gentle racing-line assist
@@ -215,8 +233,23 @@ function checkPit(prevZ, newZ) {
   sfx.pickup(); feat('pit');
 }
 
+function missionTick(id) {
+  if (G.mission && G.mission.id === id) G.missionCount += 1;
+}
+
 function checkPickupsAndHits(dt) {
   const p = G.player, len = G.track.length;
+  for (const pk of G.pickups) {
+    if (pk.taken || pk.lap !== p.lap) continue;
+    if (Math.abs(p.z - pk.z) < 700 && overlap(p.x, 0.6, pk.x, 0.55)) {
+      pk.taken = true; G.lanterns += 1;
+      const gain = 4 + upgradeLevel(G.save, 'item');
+      G.save.coins = (G.save.coins || 0) + gain; G.coinsEarned += gain;
+      storeSave(G.save); missionTick('lantern');
+      if (G.lanterns >= 6) feat('lanterns');
+      G.banner(`🏮 LAMPION +${gain}🪙 (${G.lanterns} terkumpul)`, '#ffd166'); sfx.pickup();
+    }
+  }
   const segIdx = Math.floor(p.z / SEG_LEN) % G.track.segments.length;
   for (let ahead = 0; ahead <= (p.magnet > 0 ? 7 : 0); ahead++) {
     const seg = G.track.segments[(segIdx + ahead) % G.track.segments.length];
@@ -225,7 +258,7 @@ function checkPickupsAndHits(dt) {
       if (ahead === 0 && !overlap(p.x, 0.55, box.x, 0.5)) continue;
       box.taken = G.time + 9;
       G.held = drawItem(p.pos, rand);
-      G.banner(`${G.held.icon} ${G.held.label} — press E`, '#ffd166'); feat('item');
+      G.banner(`${G.held.icon} ${G.held.label} — press E`, '#ffd166'); feat('item'); missionTick('item');
       sfx.pickup();
     }
     for (const pad of seg.pads) {
@@ -271,7 +304,7 @@ function checkPickupsAndHits(dt) {
 
 function feat(id) {
   const label = awardFeat(G.save, id);
-  if (label) setTimeout(() => G.banner(`🏅 FEAT: ${label} (${G.save.feats.length}/15)`, '#ffd166'), 900);
+  if (label) setTimeout(() => G.banner(`🏅 FEAT: ${label} (${G.save.feats.length}/18)`, '#ffd166'), 900);
 }
 
 function finishRace() {
@@ -280,7 +313,15 @@ function finishRace() {
   if (ghostGap(G) < 0) awardFeat(G.save, 'ghost');
   if (G.player.spin <= 0 && !G.spunOnce) awardFeat(G.save, 'clean');
   const before = G.save.unlocked;
+  G.coinsEarned += COIN_BY_POS[G.player.pos - 1] || 8;
   G.newStamp = recordRace(G.save, G.trackDef, G.player.pos, G.bestLap);
+  if (medalFor(G.trackDef.id, G.save.bestLap[G.trackDef.id])) awardFeat(G.save, 'medal');
+  if (G.mission && G.missionCount >= G.mission.goal && G.save.missionDone !== G.mission.key) {
+    G.save.missionDone = G.mission.key;
+    G.save.coins = (G.save.coins || 0) + G.mission.reward;
+    G.coinsEarned += G.mission.reward;
+    storeSave(G.save);
+  }
   if (G.save.unlocked > before) G.unlockedNow = TRACKS[G.save.unlocked - 1].name;
   const rival = G.ais.find((a) => a.name === G.rival);
   if (rival && G.player.pos < rival.pos) awardFeat(G.save, 'duel');
@@ -314,7 +355,7 @@ function update(dt) {
   const prevPos = G.player.pos;
   for (const ai of G.ais) updateAI(G, ai, dt, rand);
   updatePositions();
-  if (G.player.pos < prevPos) feat('overtake');
+  if (G.player.pos < prevPos) { feat('overtake'); missionTick('overtake'); }
   const rival = G.ais.find((a) => a.name === G.rival);
   if (rival && !G.rivalBeaten && G.player.dist > rival.dist) {
     G.rivalBeaten = true;
@@ -330,7 +371,8 @@ function update(dt) {
 
 function render() {
   renderRace(ctx, G);
-  if (G.state === 'title') drawTitle(ctx, G);
+  if (G.state === 'garage') drawGarage(ctx, G);
+  else if (G.state === 'title') drawTitle(ctx, G);
   else if (G.state === 'results') drawResults(ctx, G);
   else drawHUD(ctx, G);
   const status = document.getElementById('status');
@@ -345,8 +387,9 @@ function stageShot(name) {
   if (name === 'grid') {
     G.state = 'title'; G.position = G.track.length - 5600;
     G.save = { ...G.save, stamps: [{ track: 'Pasar Malam', pos: 1 }, { track: 'Dermaga Fajar', pos: 2 }],
-      wins: 1, podiums: 2, races: 4, unlocked: 4,
-      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3', 'pit', 'duel'],
+      wins: 1, podiums: 2, races: 4, unlocked: 4, coins: 340,
+      upgrades: { engine: 2, tires: 1, item: 1 },
+      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3', 'pit', 'duel', 'medal', 'garage'],
       bestLap: { pasar: 18.6, dermaga: 19.4, kebun: 20.1 } };
     return;
   }
@@ -359,9 +402,11 @@ function stageShot(name) {
   };
   if (name === 'cover' || name === 'action') {
     G.save = { ...G.save, stamps: [{ track: 'Pasar Malam', pos: 2 }, { track: 'Pasar Malam', pos: 1 }],
-      wins: 1, podiums: 2, races: 4, unlocked: 4,
-      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3', 'pit', 'duel'],
+      wins: 1, podiums: 2, races: 4, unlocked: 4, coins: 340,
+      upgrades: { engine: 2, tires: 1, item: 1 },
+      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3', 'pit', 'duel', 'medal', 'garage'],
       bestLap: { ...G.save.bestLap, [G.trackDef.id]: 18.6 } };
+    G.lanterns = 5; G.missionCount = 5;
     G.cup = { race: 2, points: { YOU: 18, Sinta: 25, Bimo: 15, Rara: 12 } };
     G.rival = 'Sinta';
   }
@@ -373,6 +418,8 @@ function stageShot(name) {
     G.held = { id: 'sambal', icon: '🌶', label: 'SAMBAL BOOST', hint: 'fire boost 2.5s' };
     G.ais.forEach((ai, i) => place(ai, [4200, 2600, 1300, -1500, -2800, -4200, -5800, -7600, -9500, -11500, -13800][i],
       [-0.4, 0.35, -0.1, 0.5, -0.55, 0.15, -0.3, 0.6, -0.65, 0.25, -0.45][i]));
+    G.pickups = [{ lap: 2, z: G.track.gateZ - 3400, x: 0.55, taken: false },
+      { lap: 2, z: G.track.gateZ - 9800, x: -0.5, taken: false }];
     G.banner('★ SHORTCUT OPEN — RIGHT LANE!', '#06d6a0');
   } else if (name === 'action') {
     // Final lap, P2, drifting with shield up and petasan ready.
@@ -384,11 +431,19 @@ function stageShot(name) {
     G.ais.forEach((ai, i) => place(ai, [2100, -1700, -3300, -5200, -7000, -9000, -11200, -13500, -16000, -18800, -22000][i],
       [0.2, -0.5, 0.45, -0.2, 0.6, -0.6, 0.1, -0.35, 0.55, -0.15, 0.3][i]));
     G.banner('🏁 FINAL LAP — LANTERN BOOST GATE OPEN!', '#ffd166');
+  } else if (name === 'garage') {
+    G.state = 'garage'; G.time = 12.3;
+    G.save = { ...G.save, coins: 340, upgrades: { engine: 2, tires: 1, item: 0 },
+      stamps: [{ track: 'Pasar Malam', pos: 1 }], wins: 1, podiums: 2, races: 4, unlocked: 4,
+      feats: ['drift', 'shortcut', 'item', 'overtake', 'top3', 'pit', 'duel', 'medal', 'garage'],
+      bestLap: { pasar: 18.6, dermaga: 19.4, kebun: 20.1 } };
+    G.banner('🔥 MESIN SAMBAL Lv2 — top speed +6%', '#ffd166');
   } else if (name === 'podium') {
     p.lap = 3; p.z = len * 0.05; p.x = 0;
     p.dist = 3 * len; p.speed = MAX_SPEED * 0.4;
     G.raceTime = 57.9; G.bestLap = 18.6; G.state = 'results'; G.time = 44.1;
     G.ais.forEach((ai, i) => place(ai, -1800 - i * 2400, [-0.4, 0.4, -0.2, 0.55, -0.6, 0.15, -0.35, 0.6, -0.5, 0.25, -0.1][i]));
+    G.coinsEarned = 70 + 20; G.lanterns = 5;
     G.newStamp = { track: G.trackDef.name, pos: 1 };
     G.unlockedNow = 'GUNUNG BARA';
     G.cup = { race: 3, points: { YOU: 68, Sinta: 61, Bimo: 54, Rara: 47, Joko: 40 } };

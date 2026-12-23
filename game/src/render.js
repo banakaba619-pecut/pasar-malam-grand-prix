@@ -27,6 +27,8 @@ export function drawSky(ctx, G) {
   if (t.id === 'pasar') { ctx.fillStyle = t.sky[0]; ctx.beginPath(); ctx.arc(mx + 14, my - 8, 26, 0, Math.PI * 2); ctx.fill(); }
   // ferris wheel silhouette with lit cabins, parallax against the sky
   drawFerris(ctx, W * 0.16 - G.skyShift * 0.7, H * 0.47, 118, G.time);
+  drawBalloon(ctx, G);
+  drawMarketTrain(ctx, G);
   drawKites(ctx, G);
   if (G.player && G.player.lap >= 2 && ['pasar', 'lentera', 'bara'].includes(t.id)) drawFireworks(ctx, G);
   if (G.player && G.player.lap === 2) drawConfetti(ctx, G);
@@ -212,6 +214,25 @@ export function renderRace(ctx, G) {
         ctx.font = `${hw * 0.9}px system-ui`; ctx.textAlign = 'center';
         ctx.fillText('🧋', hx, seg.p1.screen.y - hw * 0.1);
       }
+    }
+    for (const pk of (G.pickups || [])) {
+      if (pk.taken || pk.lap !== G.player.lap) continue;
+      const pkSeg = Math.floor(pk.z / SEG_LEN) % track.segments.length;
+      if (pkSeg !== seg.index) continue;
+      const px = seg.p1.screen.x + scale * pk.x * ROAD_W * (W / 2);
+      const pw = scale * 620 * (W / 2);
+      if (pw < 5 || pw > 170) continue;
+      const bob = Math.sin(G.time * 3.4 + pk.z * 0.001) * pw * 0.14;
+      ctx.save();
+      ctx.shadowColor = '#ffd166'; ctx.shadowBlur = pw * 0.4;
+      ctx.fillStyle = '#ff595e';
+      ctx.beginPath(); ctx.ellipse(px, seg.p1.screen.y - pw * 0.62 + bob, pw * 0.3, pw * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.ellipse(px, seg.p1.screen.y - pw * 0.62 + bob, pw * 0.15, pw * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `900 ${pw * 0.34}px system-ui`; ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff'; ctx.fillText('🪙', px, seg.p1.screen.y - pw * 0.5 + bob);
+      ctx.restore();
     }
     for (const ai of G.ais) {
       const aiSeg = Math.floor(ai.z / SEG_LEN) % track.segments.length;
@@ -508,6 +529,70 @@ function drawArch(ctx, G, seg, spr, cx, baseY, roadHalf) {
       const lx = archCx - archW / 2 + ((i + 0.5) * archW) / 5;
       ctx.beginPath(); ctx.arc(lx, topY + roadHalf * 0.1 + Math.sin(G.time * 5 + i) * 2, Math.max(2, roadHalf * 0.045), 0, Math.PI * 2); ctx.fill();
     }
+  }
+  ctx.restore();
+}
+
+// Hot-air balloon drifting over the market, banner trailing.
+function drawBalloon(ctx, G) {
+  const bx = W * 0.66 + Math.sin(G.time * 0.22) * 130 - G.skyShift * 0.2;
+  const by = 92 + Math.sin(G.time * 0.8) * 12;
+  ctx.save();
+  const cols = ['#ef476f', '#ffd166', '#06d6a0', '#00bbf9'];
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = cols[i];
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 44 - i * 10, 52, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath(); ctx.ellipse(bx, by, 15, 52, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(30,20,50,0.8)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(bx - 20, by + 42); ctx.lineTo(bx - 11, by + 68);
+  ctx.moveTo(bx + 20, by + 42); ctx.lineTo(bx + 11, by + 68);
+  ctx.stroke();
+  ctx.fillStyle = '#8a5a33';
+  ctx.beginPath(); ctx.roundRect(bx - 13, by + 68, 26, 17, 3); ctx.fill();
+  // trailing banner
+  ctx.fillStyle = '#f15bb5';
+  ctx.beginPath();
+  ctx.moveTo(bx - 14, by + 76);
+  ctx.quadraticCurveTo(bx - 78, by + 66 + Math.sin(G.time * 4) * 5, bx - 128, by + 80);
+  ctx.lineTo(bx - 128, by + 96);
+  ctx.quadraticCurveTo(bx - 78, by + 84, bx - 14, by + 90);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('GRAND PRIX', bx - 72, by + 86);
+  ctx.restore();
+}
+
+// Market train crossing the hills, lit windows, steam puffs.
+function drawMarketTrain(ctx, G) {
+  const cycle = (G.time * 26 + 620 - G.skyShift * 0.9) % (W + 760);
+  const tx = W + 380 - cycle, ty = H * 0.545;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(20,14,40,0.7)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, ty + 16); ctx.lineTo(W, ty + 16); ctx.stroke();
+  const cols = ['#e4572e', '#118ab2', '#06d6a0', '#9b5de5'];
+  for (let car = 0; car < 4; car++) {
+    const x = tx + car * 104;
+    ctx.fillStyle = cols[car];
+    ctx.beginPath(); ctx.roundRect(x, ty - 30, 96, 42, 7); ctx.fill();
+    ctx.fillStyle = '#ffe9b0';
+    for (let win = 0; win < 4; win++) ctx.fillRect(x + 10 + win * 22, ty - 20, 15, 14);
+    ctx.fillStyle = '#241a3d';
+    for (const wx of [18, 76]) { ctx.beginPath(); ctx.arc(x + wx, ty + 14, 8, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // locomotive + steam
+  ctx.fillStyle = '#29335c';
+  ctx.beginPath(); ctx.roundRect(tx - 92, ty - 38, 86, 50, 8); ctx.fill();
+  ctx.fillStyle = '#ffd166'; ctx.fillRect(tx - 92, ty - 38, 86, 9);
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  for (let i = 0; i < 4; i++) {
+    const sx = tx - 70 - i * 26, sy = ty - 52 - i * 13 - Math.sin(G.time * 5 + i) * 3;
+    ctx.beginPath(); ctx.arc(sx, sy, 9 + i * 4, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }

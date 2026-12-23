@@ -1,4 +1,4 @@
-# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups, 6 Circuits, 15 Feats, 3-Race Championship
+# Pasar Malam Grand Prix — 12 Karts, 3 Laps, 9 Power-Ups, 6 Circuits, 18 Feats, Championship, Bengkel
 
 [![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/banakaba619-pecut/pasar-malam-grand-prix/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
@@ -34,7 +34,12 @@ Plus drift-to-boost (hold Shift while steering, release for fire),
 boost pads, rubber-banding AI with its own items, a live
 LAP/POS counter, a 12-kart progress strip with the gate marked, and a
 saved racing licence: podium stamps, best laps, wins, circuit
-unlocks and 15 licence feats persist in localStorage. A pit-pasar
+unlocks and 18 licence feats persist in localStorage. Coins from
+finishes, falling-lantern pickups and a daily festival mission feed
+the bengkel: 3 upgrade lines × 3 levels (engine top speed, tires
+steer/drift, item-bag boost) with price and effect shown before you
+buy, plus gold/silver/bronze time-trial medals per circuit. A
+hot-air balloon and the market train cross the sky while you race. A pit-pasar
 lane (left, 30% into every lap) swaps your item and sends you out
 boosted, and every race names a rival you duel for position. Live standings
 with exact gaps, a minimap with every kart, a best-lap ghost kart,
@@ -45,7 +50,7 @@ live race commentary keep the whole story readable in one frame.
 
 - **A/D or ←/→** steer (mouse also steers) · auto-gas, **S/↓** brake
 - **Shift** drift → release for boost · **E / Enter / click** use item
-- **1–6** pick circuit on the title · **C** championship (3 races, points) · **P** pause · **M** mute · **R** restart
+- **1–6** pick circuit on the title · **C** championship (3 races, points) · **G** bengkel upgrades (1/2/3 buy) · **P** pause · **M** mute · **R** restart
 
 ## Run it
 
@@ -64,5 +69,6 @@ One job per file under `game/src/`: `config.js` (circuits, karts,
 items), `track.js` (road building + gate schedule), `karts.js` (AI +
 kart art), `items.js` (the 9 power-ups), `render.js` (sky, road,
 sprites), `hud.js` (counter, forecast, standings, minimap, licence, podium),
-`events.js` (festival laps, commentary, ghost pace), `audio.js`,
+`events.js` (festival laps, commentary, ghost pace), `garage.js`
+(bengkel upgrades, medals, daily mission), `audio.js`,
 `save.js`, and a lean `main.js` race loop.
